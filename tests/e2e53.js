@@ -27,6 +27,8 @@ ok(G(`S.ms.filter(m=>m.cat==='Ten-wicket matches').every(m=>m.fmt==='TEST')`),'t
 ok(G(`(()=>{const m=logMilestone('ODI',1,'Career Runs',5000,null,'5,000 career runs');return m&&m.text;})()`).endsWith('player to get there'),'said for 5,000 runs');
 ok(G(`S.ms.filter(m=>m.thr===1&&(m.cat==='Centuries'||m.cat==='Five-wicket hauls')).every(m=>!/player to get there/.test(m.text))`),'not for a maiden century or a first five-for');
 ok(G(`S.ms.filter(m=>m.fmt==='TEST'&&m.cat==='Career Runs'&&m.thr===1000)[0]?.nth`)===1,'counted per format');
+ok(G(`MS_DEFS.find(d=>d.cat==='Career Runs').thr.join()`)===Array.from({length:20},(_,i)=>1000*(i+1)).join(),'career runs every 1,000 (4,000 is one)');
+ok(G(`MS_DEFS.find(d=>d.cat==='Career Wickets').thr.join()`)===Array.from({length:16},(_,i)=>50*(i+1)).join(),'career wickets every 50 (250 is one)');
 ok(G(`S.ms.filter(m=>m.cat==='Hat-trick').every(m=>!m.nth)`),'one-off moments are not numbered');
 ok(JSON.stringify(G(`(()=>{const a=JSON.stringify(S.msN);delete S.msN;return JSON.stringify(msCount())===a;})()`))==='true','the counts rebuild from the milestones (older saves)');
 // an older save: the first ten get the order added (once); new milestones already passed are marked, not logged late

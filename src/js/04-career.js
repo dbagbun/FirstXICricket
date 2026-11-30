@@ -7,7 +7,7 @@ function newCareer(opts={}){
     settings:{dice:'auto',captain:'auto',knockouts:'timeline',batColours:'player',ratings:'era',history:'after',selection:'auto',form:'on',broadcast:'standard',font:'barlow',voice:false,voiceRate:1.05,future:'on',drs:'era',t20wc:'on',t20cards:'designed',assocTiers:'on',odiBlend:'on',bowlEdge:'on',badges:'flags',t20is:'on',myTeam:+opts.myTeam||0,ballDelay:250,sound:false,tv:true},
     t20iFrom:'',      // real T20Is from this date ('' = all; old saves get theirs from where they were)
     ctSplit:1,        // catches in the field and as keeper kept apart (older saves: splitCatches)
-    msV:2,            // every milestone's first ten told their order, five-fors every 5th, ten-wicket matches (older saves: msNthFew)
+    msV:3,            // every milestone's first ten told their order, five-fors every 5th, ten-wicket matches, runs every 1,000, wickets every 50 (older saves: msNthFew)
     xfSeen:[...EXTRA_FX],   // added ODIs, Tests and T20Is this career already knows about (extraFxCheck)
     rkSteady:2,       // steadier player rankings, real-style team ratings (older saves: rankSteady)
     done:{},          // fixture no / test id -> match id
@@ -151,9 +151,9 @@ const bowlSR=s=>s.bw?s.bb/s.bw:NaN;
 
 // ---------- milestones (port of modMilestones; logged live for fastest 50/100 and hat-tricks) ----------
 const MS_DEFS=[
-  {cat:'Career Runs',key:s=>s.r,thr:[1000,2000,3000,5000,7500,10000,12500,15000],txt:t=>t.toLocaleString()+' career runs'},
+  {cat:'Career Runs',key:s=>s.r,thr:Array.from({length:20},(_,i)=>1000*(i+1)),txt:t=>t.toLocaleString()+' career runs'},   // every 1,000
   {cat:'Centuries',key:s=>s.c100,thr:[1,10,20,30,40],txt:t=>t===1?'Maiden century':t+' career centuries'},
-  {cat:'Career Wickets',key:s=>s.bw,thr:[50,100,150,200,300,400,500],txt:t=>t+' career wickets'},
+  {cat:'Career Wickets',key:s=>s.bw,thr:Array.from({length:16},(_,i)=>50*(i+1)),txt:t=>t+' career wickets'},   // every 50
   {cat:'Five-wicket hauls',key:s=>s.w5,thr:[1,...Array.from({length:14},(_,i)=>5*(i+1))],txt:t=>t===1?'First five-wicket haul':t+' five-wicket hauls'},
   {cat:'Ten-wicket matches',key:s=>s.w10||0,thr:[1,...Array.from({length:6},(_,i)=>5*(i+1))],txt:t=>t===1?'First ten-wicket match':t+' ten-wicket matches'},   // Tests only (w10)
   {cat:'Career Catches',key:s=>s.ct,thr:[25,50,75,100,150],txt:t=>t+' career catches'},
@@ -171,9 +171,10 @@ const msShowNth=(cat,thr,nth)=>!!nth&&!msIsFirst(cat,thr)&&nth<=MS_NTH_SHOW;
 const MS_NTH_TXT=nth=>` - the ${ordinal(nth)} player to get there`;
 // Saves from before every milestone said it (and before the five-for steps of 5 and ten-wicket matches): add it to
 // the first ten of each, and mark the new milestones a player has already passed - quietly, counted but not
-// back-dated - so the next match doesn't log them late. Once (S.msV).
+// back-dated - so the next match doesn't log them late. Once per version (S.msV: 2 = order for all, five-fors every 5th,
+// ten-wicket matches; 3 = runs every 1,000 and wickets every 50).
 function msNthFew(){
-  if(!S||(S.msV||0)>=2)return;S.msV=2;
+  if(!S||(S.msV||0)>=3)return;S.msV=3;
   for(const m of S.ms||[])if(m.nth&&MS_COUNTED.has(m.cat)&&msShowNth(m.cat,m.thr,m.nth)&&!/player to get there/.test(m.text))m.text+=MS_NTH_TXT(m.nth);
   const N=msCount();S.msKeys=S.msKeys||{};
   for(const f of FORMATS)for(const[pid,s]of Object.entries(S.stats[f]||{}))for(const d of MS_DEFS)for(const t of d.thr)if(d.key(s)>=t){
