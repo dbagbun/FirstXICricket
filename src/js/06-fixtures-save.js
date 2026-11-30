@@ -171,6 +171,7 @@ function recordMatch(E,M){
   updateForm(E);
   const cn=coachAfter(E);pressAfter(E);restAfter(M);meAfter(E);
   const ms=checkMilestones(E),pos=playerOfSeries(E.sid),aw=yearEnd(E);
+  ms.push(...recordEntries(E));   // into the record book (07-records)
   if(S.live&&S.live.id===M.id)S.live=null;
   if(!S.prefill)achCheck(E,M);   // no achievements for the years played out before a later start
   if(S.sandbox)challengeAfter(M,E);

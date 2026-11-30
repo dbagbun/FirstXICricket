@@ -90,3 +90,99 @@ function recordsData(fmt){
   return D;
 }
 const otherOf=(E,t)=>E.teams[0]===t?E.teams[1]:E.teams[0];
+
+// ═══ INTO THE RECORD BOOK — a match's performances that enter the format's top-10 innings records ═══
+// Highest individual scores, best bowling (innings; match in Tests), fastest fifties/hundreds, partnerships (any wicket and
+// each wicket), team totals (highest and lowest) and biggest wins - per innings, not per player, so "the 3rd-highest ODI
+// score on record" is about the innings. Kept as running top-10 lists (REC_TOPS, built once from the archive, then
+// updated match by match - cheap enough for quick sims) and logged as milestones (category 'Records'; team records with
+// pid 0 and the team), once the format has REC_ENTRY_MIN matches in the career. The fastest fifty/hundred on record is
+// already logged live (liveFastest), so the record book only adds the rest of the top ten. Stands for each wicket are
+// announced only as a new record for that wicket (their top tens would swamp the list); any-wicket stands get the top ten.
+const REC_TOP_N=10,REC_ENTRY_MIN=100;
+let REC_TOPS=null;
+// the candidates of one match: [kind, value (bigger = better unless REC_ASC), info]
+const REC_ASC=new Set(['fast50','fast100','low']);
+function recCands(E){
+  const out=[],mb={};
+  E.inns.forEach((I,k)=>{
+    out.push(['tot',I.runs+(I.wkts<10?.1:0),{team:I.bat,vs:I.bowl,k,txt:I.runs+(I.wkts<10?'/'+I.wkts+(I.why==='declared'?' dec':''):' all out')}]);
+    if(I.why==='all out')out.push(['low',I.runs,{team:I.bat,vs:I.bowl,k,txt:I.runs+' all out'}]);
+    for(const r of I.bt){
+      out.push(['hsi',r[1]+(r[5]?0:.5),{pid:r[0],team:I.bat,vs:I.bowl,k,txt:r[1]+(r[5]?'':'*')+(r[2]?` (${r[2]} balls)`:'')}]);
+      if(r[8])out.push(['fast50',r[8],{pid:r[0],team:I.bat,vs:I.bowl,k,txt:`a fifty off ${r[8]} balls`}]);
+      if(r[9])out.push(['fast100',r[9],{pid:r[0],team:I.bat,vs:I.bowl,k,txt:`a hundred off ${r[9]} balls`}]);
+    }
+    for(const w of I.bw){
+      if(w[4]>0)out.push(['bbi',w[4]*1000-w[3],{pid:w[0],team:I.bowl,vs:I.bat,k,txt:w[4]+'/'+w[3]}]);
+      const x=mb[w[0]]=mb[w[0]]||{w:0,r:0,team:I.bowl,vs:I.bat};x.w+=w[4];x.r+=w[3];
+    }
+    for(const p of I.parts){
+      const v=p[2]+(p[5]?0:.5),i={a:p[0],b:p[1],w:p[4],team:I.bat,vs:I.bowl,k,txt:p[2]+(p[5]?'':'*')};
+      out.push(['part',v,i]);out.push(['p'+p[4],v,i]);
+    }
+  });
+  if(E.fmt==='TEST')for(const pid in mb)if(mb[pid].w>0)out.push(['bbm',mb[pid].w*1000-mb[pid].r,{pid:+pid,team:mb[pid].team,vs:mb[pid].vs,txt:mb[pid].w+'/'+mb[pid].r+' in the match'}]);
+  const r=E.result,W=r.winner,L=W?otherOf(E,W):0;
+  if(r.type==='runs')out.push(['winr',r.margin,{team:W,vs:L,txt:'won by '+plural(r.margin,'run')}]);
+  if(r.type==='inns')out.push(['winr',r.margin+1000,{team:W,vs:L,txt:'won by an innings and '+plural(r.margin,'run')}]);
+  if(r.type==='wkts'){const I=E.inns[E.inns.length-1],left=E.fmt==='TEST'||!I?0:(I.mo||E.maxOv||50)*6-I.lb;   // (a real match known only by its result has no innings)
+    out.push(['winw',r.margin*1000+left,{team:W,vs:L,txt:'won by '+plural(r.margin,'wicket')+(left?` with ${plural(left,'ball')} left`:'')}]);}
+  return out;
+}
+const recBetter=(k,a,b)=>REC_ASC.has(k)?a<b:a>b;
+function recInsert(T,k,v){const L=T[k]=T[k]||[];let i=L.length;while(i>0&&recBetter(k,v,L[i-1]))i--;L.splice(i,0,v);if(L.length>REC_TOP_N)L.length=REC_TOP_N;}
+// the running lists for a format, as they stood before match E (rebuilt from the archive when they don't fit)
+function recTops(fmt){
+  const n=S.matches.length-1;
+  if(!REC_TOPS||REC_TOPS.S!==S||REC_TOPS.n!==n){
+    REC_TOPS={S,n,f:{},cnt:{}};
+    for(let i=0;i<n;i++){const E=S.matches[i];const T=REC_TOPS.f[E.fmt]=REC_TOPS.f[E.fmt]||{};REC_TOPS.cnt[E.fmt]=(REC_TOPS.cnt[E.fmt]||0)+1;
+      for(const[k,v]of recCands(E))recInsert(T,k,v);}
+  }
+  return REC_TOPS.f[fmt]=REC_TOPS.f[fmt]||{};
+}
+const REC_WHAT={hsi:['highest','score'],bbi:['best','bowling in an innings'],bbm:['best','bowling in a match'],fast50:['fastest','fifty'],
+  fast100:['fastest','hundred'],part:['highest','partnership for any wicket'],tot:['highest','total'],low:['lowest','total'],
+  winr:['biggest','win by runs'],winw:['biggest','win by wickets']};
+function recWhat(k,fmt){
+  const f=FMT_NAME[fmt],m=/^p(\d+)$/.exec(k);
+  if(m)return['highest',`${ordinal(+m[1])}-wicket stand in ${f==='Test'?'Tests':f+'s'}`];
+  const[a,b]=REC_WHAT[k];return[a,`${f} ${b}`];
+}
+// "the 3rd-highest ODI score on record", "the joint 2nd-best Test bowling in an innings on record"
+function recPhrase(k,fmt,pos,joint){const[a,b]=recWhat(k,fmt);return`the ${joint?'joint ':''}${pos===1?'':ordinal(pos)+'-'}${a} ${b} on record`;}
+// After match E (from recordMatch): its entries into the top ten, logged as milestones; returns the new ones.
+function recordEntries(E){
+  if(S.sandbox)return[];
+  const T=recTops(E.fmt),cands=recCands(E),out=[];
+  REC_TOPS.cnt[E.fmt]=(REC_TOPS.cnt[E.fmt]||0)+1;
+  const live=REC_TOPS.cnt[E.fmt]>=REC_ENTRY_MIN;
+  // a partnership already in the any-wicket top ten isn't announced again for its wicket
+  const partIn=new Set();
+  const ord=['hsi','bbi','bbm','fast50','fast100','part',...Array.from({length:10},(_,i)=>'p'+(i+1)),'tot','low','winr','winw'];
+  cands.sort((x,y)=>ord.indexOf(x[0])-ord.indexOf(y[0]));
+  for(const[k,v,i]of cands){
+    const L=T[k]||[],better=L.filter(x=>recBetter(k,x,v)).length,joint=L.some(x=>x===v);
+    const pos=better+1;
+    const perWkt=/^p\d/.test(k);
+    if(live&&pos<=(perWkt?1:REC_TOP_N)&&!((k==='fast50'||k==='fast100')&&pos===1&&!joint)&&!(perWkt&&partIn.has(i))){
+      if(k==='part')partIn.add(i);
+      const where=recPhrase(k,E.fmt,pos,joint),vs=i.vs?' v '+teamShort(i.vs):'';
+      const id=k+':'+E.id+':'+(i.k??'')+':'+(i.pid||i.a||i.team);
+      if(i.a){   // a partnership: one entry for each batter
+        for(const[p,q]of[[i.a,i.b],[i.b,i.a]]){const m=logMilestone(E.fmt,p,'Records',id,E,`${i.txt} with ${pName(q)} for the ${ordinal(i.w)} wicket${vs} - ${where}`,{team:i.team});if(m){m.rec={k,pos};out.push(m);}}
+      }else if(i.pid){const m=logMilestone(E.fmt,i.pid,'Records',id,E,`${i.txt}${vs} - ${where}`,{team:i.team});if(m){m.rec={k,pos};out.push(m);}}
+      else{const m=logMilestone(E.fmt,0,'Records',id,E,`${teamName(i.team)} ${i.txt}${vs} - ${where}`,{team:i.team});if(m){m.rec={k,pos};out.push(m);}}
+    }
+  }
+  for(const[k,v]of cands)recInsert(T,k,v);
+  REC_TOPS.n=S.matches.length;
+  return out;
+}
+// who a milestone is about: the player, or the side for a team record
+const msWho=m=>m.pid?plink(m.pid):m.team?`${badge(m.team)} <b>${esc(teamName(m.team))}</b>`:'';
+// the match's entries, on the result screen and the scorecard
+// (a partnership is logged for both batters: shown once)
+const recBookHTML=L=>{const seen=new Set();L=L.filter(m=>!seen.has(m.thr)&&seen.add(m.thr));
+  return L.length?`<h3 style="margin-top:12px">Into the record books</h3>${L.map(m=>`<div>📖 ${msWho(m)} <span class="sub">${esc(m.text)}</span></div>`).join('')}`:'';};

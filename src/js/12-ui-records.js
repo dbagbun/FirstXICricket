@@ -73,7 +73,7 @@ RENDER.miles=(el)=>{
   const L=S.ms.filter(m=>(!MS_F.fmt||m.fmt===MS_F.fmt)&&(!MS_F.cat||m.cat===MS_F.cat)).slice().reverse();
   el.innerHTML=`<div class="card"><div class="row"><div class="seg">${[['','All'],['ODI','ODI'],['TEST','Test']].map(([k,n])=>`<button data-mf="${k}" class="${MS_F.fmt===k?'on':''}">${n}</button>`).join('')}</div>
     <select id="ms-c"><option value="">All milestones</option>${cats.map(c=>`<option ${c===MS_F.cat?'selected':''}>${esc(c)}</option>`).join('')}</select><span class="muted">${L.length}</span></div></div>
-  <div class="card" style="margin-top:14px">${L.length?`<table>${L.slice(0,300).map(m=>`<tr ${m.mid?`data-mid="${m.mid}" style="cursor:pointer"`:''}><td class="muted num" style="white-space:nowrap">${fmtDate(m.date)}</td><td><span class="pill">${m.fmt}</span></td><td>${plink(m.pid)}</td><td class="sub">${esc(m.text)}</td></tr>`).join('')}</table>`:'<div class="empty">Milestones are logged live as they happen - 1,000-run careers, hundreds, five-fors, hat-tricks, fastest fifties.</div>'}</div>`;
+  <div class="card" style="margin-top:14px">${L.length?`<table>${L.slice(0,300).map(m=>`<tr ${m.mid?`data-mid="${m.mid}" style="cursor:pointer"`:''}><td class="muted num" style="white-space:nowrap">${fmtDate(m.date)}</td><td><span class="pill">${m.fmt}</span></td><td>${msWho(m)}</td><td class="sub">${esc(m.text)}</td></tr>`).join('')}</table>`:'<div class="empty">Milestones are logged live as they happen - 1,000-run careers, hundreds, five-fors, hat-tricks, fastest fifties.</div>'}</div>`;
   $$('[data-mf]').forEach(b=>b.onclick=()=>{MS_F.fmt=b.dataset.mf;rerender();});
   $('#ms-c').onchange=e=>{MS_F.cat=e.target.value;rerender();};
 };

@@ -58,7 +58,7 @@ RENDER.season=(el,arg)=>{
       ${D.objs.length?card("The board's verdict",D.objs.map(o=>`<div class="spread"><span>${esc(o.text)} <span class="muted">${esc(o.title)}</span></span><span class="pill ${o.status==='met'?'win':'loss'}">${o.status}</span></div>`).join('')):''}
       ${D.close.length?card('Edge of the seat',D.close.map(E=>`<div class="spread"><span>${link(E)} <span class="muted" style="font-size:12px">${esc(E.series)}</span></span><span>${esc(E.result.text)}</span></div>`).join('')):''}
       ${D.hofc.length?card('Into the Hall of Fame',D.hofc.map(p=>`<div>🏛️ ${plink(p)}</div>`).join('')):''}
-      ${D.ms.length?card('Milestones',`${D.ms.slice(-8).reverse().map(m=>`<div>🏅 ${plink(m.pid)} <span class="sub">${esc(m.text)}</span></div>`).join('')}${D.ms.length>8?`<div class="muted" style="font-size:12px">and ${D.ms.length-8} more</div>`:''}`):''}
+      ${D.ms.length?card('Milestones',`${D.ms.slice(-8).reverse().map(m=>`<div>🏅 ${msWho(m)} <span class="sub">${esc(m.text)}</span></div>`).join('')}${D.ms.length>8?`<div class="muted" style="font-size:12px">and ${D.ms.length-8} more</div>`:''}`):''}
     </div></div></div>`;
   $('#sr-y').onchange=e=>go('season',+e.target.value);
   $('#sr-img').onclick=()=>downloadCanvas(seasonImage(year),`first-xi-season-${year}.png`);
