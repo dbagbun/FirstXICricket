@@ -74,7 +74,7 @@ RENDER.settings=(el)=>{
     <div class="spread"><span>Umpires &amp; DRS</span>${seg('drs',[['era','Real dates'],['on','DRS always'],['off','Perfect umpires']])}</div>
     <div class="spread"><span>Bowler quality and wickets (good bowlers get the top order out, part-timers less)</span>${seg('bowlEdge',[['on','Real-life'],['off','Workbook only']])}</div>
     <div class="spread"><span>Weakest associates (Namibia, Canada, USA ...) a colour lower v Test nations</span>${seg('assocTiers',[['on','On'],['off','Off']])}</div>
-    <div class="spread"><span>ODI batting: players between colours average what they really did (some innings a colour up or down)</span>${seg('odiBlend',[['on','Real averages'],['off','Colours only']])}</div>
+    <div class="spread"><span>Batting (ODIs and Tests): players between colours average what they really did (some innings a colour up or down)</span>${seg('odiBlend',[['on','Real averages'],['off','Colours only']])}</div>
     <div class="spread"><span>Batting colours</span>${seg('batColours',[['player','Player'],['position','Classic (by position)']])}</div>
     <div class="spread"><span>After the real calendar (2026)</span>${seg('future',[['on','Carry on into the future'],['off','Stop']])}</div>
     ${HAS_T20_DESIGN?`<div class="spread"><span>T20 run-rate cards</span>${seg('t20cards',[['designed','T20 cards (RR_T6-T12)'],['provisional','Original (ODI cards + RR_8/9)']])}</div>`:''}

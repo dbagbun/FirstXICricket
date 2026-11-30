@@ -26,6 +26,10 @@ const wait=async(w,f,ms=600000)=>{const t=Date.now();while(!w.eval(f)){if(Date.n
   ok(d.plans>=d.n-2&&d.real===d.n,'real bowling plans ('+d.plans+') and results ('+d.real+')');
   ok(d.extra,'saves already past them skip them (WORLD.extra)');
   ok(G(`(()=>{const f=ODI_FX.find(x=>x.f.raw==='India tour of England (Match 1)'&&x.date>'2026');return f&&realFigures(f.f.cid,f.a).length>0;})()`),'real figures, not averages');
+  // a side with few rated bowlers (UAE 2026: debutants with no rating) still never bowls anyone past 10 overs
+  $('#sp-go').click();
+  ok(G(`(()=>{const f=ODI_FX.find(x=>x.f.cid==='1554409');let mx=0;for(let i=0;i<40;i++){const M=buildMatch(f);M.sim=true;doToss(M);simMatch(M);
+    for(const I of M.inns)for(const p in I.bw)mx=Math.max(mx,I.bw[p].b);}return mx<=60;})()`),'nobody bowls more than 10 overs, even for a side short of bowlers');
   // start in 2026, real results before
   if(!G('HIST_GZ')){console.log('e2e61 ok (no hist in this build)');process.exit(fail?1:0);}
   w=boot();$=s=>w.document.querySelector(s);G=k=>w.eval(k);

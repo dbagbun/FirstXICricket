@@ -245,10 +245,19 @@ const weakAssoc=(t,date)=>{const w=WEAK_ASSOC[+t];return!!w&&!!date&&date>=w[0]&
 // associate tiers and form still apply on top. Colours set in the editor and players with no real ODI record (fewer
 // than 10 innings, generated players) keep the colour rules. The cards are untouched.
 const ODI_LEVEL={B:40.1,G:13.7,R:10.1};
-function odiAvgAt(pid,date){const L=WORLD.oavg&&WORLD.oavg[pid];if(!L)return null;const y=+String(date).slice(0,4);let v=null;for(const e of L){if(e[0]<=y)v=e[1];else break;}return v;}
-const odiLevel=a=>a>=ODI_LEVEL.G?1+Math.min(1,(a-ODI_LEVEL.G)/(ODI_LEVEL.B-ODI_LEVEL.G)):Math.max(0,(a-ODI_LEVEL.R)/(ODI_LEVEL.G-ODI_LEVEL.R));
-// one draw per batter per innings (the same all innings long, the same on a replay)
-function blendDraw(M,pid){let h=7;for(const ch of String(M.id))h=(h*31+ch.charCodeAt(0))|0;return(((h^((M.inns||[]).length*97+pid*131))*2654435761)>>>0)%1000/1000;}
+// Tests the same way (TEST_LEVEL = what each colour averages on the Test cards - BLUE ~42, set at 38 so men averaging
+// 38+ always play BLUE: the cards make fewer hundreds than real Tests, and blending the high-30s men down cost too many
+// (exact: 1.48 a Test, 38: ~1.6, colours only 1.75, real 1.94); WORLD.tavg, era averages pulled towards the career
+// average so a tail-ender's good season doesn't make him a batsman). Real top six 37.6: colours only 40-41, now ~38.5;
+// innings ~280 (real 282).
+const TEST_LEVEL={B:38,G:18.5,R:10.7};
+function eraAvgAt(tab,pid,date){const L=tab&&tab[pid];if(!L)return null;const y=+String(date).slice(0,4);let v=null;for(const e of L){if(e[0]<=y)v=e[1];else break;}return v;}
+const odiAvgAt=(pid,date)=>eraAvgAt(WORLD.oavg,pid,date),testAvgAt=(pid,date)=>eraAvgAt(WORLD.tavg,pid,date);
+const blendLevel=(a,L)=>a>=L.G?1+Math.min(1,(a-L.G)/(L.B-L.G)):Math.max(0,(a-L.R)/(L.G-L.R));
+const odiLevel=a=>blendLevel(a,ODI_LEVEL);
+// one draw per batter per innings, the same all innings long (kept on the match, M.bl, so a saved live match keeps
+// it); from the game's random numbers, so a seeded run repeats exactly
+function blendDraw(M,pid){const k=(M.inns||[]).length+':'+pid;M.bl=M.bl||{};if(M.bl[k]==null)M.bl[k]=rnd();return M.bl[k];}
 function batColour(M,pid,pos,bowlTeam){
   const pc=posColour(pos);
   if(M.batMode==='position')return pc;
@@ -261,9 +270,9 @@ function batColour(M,pid,pos,bowlTeam){
   // ODI blend: from his real average for the era instead of the colour and the position lift (see ODI_LEVEL), then
   // weaker v Test nations if his colours say so, the associate tier and form - one draw per innings between the
   // two colours either side
-  const av=M.fmt==='ODI'&&M.odiBlend!==false&&a.bat&&a.batSrc!=='e'?odiAvgAt(pid,M.date):null;
+  const bl=M.odiBlend!==false&&a.bat&&a.batSrc!=='e',av=!bl?null:M.fmt==='ODI'?odiAvgAt(pid,M.date):M.fmt==='TEST'?testAvgAt(pid,M.date):null;
   if(av!=null){
-    let lv=odiLevel(av)-(c.length===2&&vsFull?COL_RANK[c[1]]-COL_RANK[c[0]]:0)-(tier?1:0)+(f||0);
+    let lv=blendLevel(av,M.fmt==='TEST'?TEST_LEVEL:ODI_LEVEL)-(c.length===2&&vsFull?COL_RANK[c[1]]-COL_RANK[c[0]]:0)-(tier?1:0)+(f||0);
     lv=clamp(lv,0,2);const lo=Math.floor(lv);
     return'RGB'[Math.min(2,blendDraw(M,pid)<lv-lo?lo+1:lo)];
   }
@@ -405,6 +414,9 @@ function bowlEngInit(M,I){
     if(B.some(b=>b.pid===pid)||pid===x.wk)continue;
     add(pid,'M',6,M.fmt==='TEST'?999:Math.max(1,Math.round(perBowler(M)*.3)),true);
   }
+  // still short of the overs (an XI with few rated bowlers - new players): allowances rise towards the full 10 (4 in a
+  // T20), the better-rated men first, so nobody ever has to bowl more than that
+  if(M.fmt!=='TEST')for(const b of[...B].sort((p,q)=>p.rating-q.rating)){if(enough())break;const up=Math.min(perBowler(M)-b.max,need-total);if(up>0){b.max+=up;total+=up;}}
   // Bowlers from the real plan who aren't in the list yet bowl what they really bowled.
   let plan=M.plans[I.bowl];
   if(plan&&M.tplans&&M.tplans[I.bowl])plan=M.tplans[I.bowl][M.inns.filter(J=>J.bowl===I.bowl).length]||null;   // this side's 1st or 2nd innings in the field
@@ -459,6 +471,7 @@ function chooseBowler(M,I,over){
   });
   if(best<0)best=B.findIndex((b,i)=>b.used<b.max&&i!==E.lastIdx);
   if(best<0)best=B.findIndex(b=>b.used<b.max);
+  if(best<0&&LIMITED(M))best=B.findIndex((b,i)=>i!==E.lastIdx&&b.used<perBowler(M));   // never past 10 overs (4 in a T20)
   if(best<0)best=B.findIndex((b,i)=>i!==E.lastIdx);
   const b=B[best];
   if(!b.active){b.active=true;b.spell=0;const sp=SPELLS[M.fmt][b.style]||[2,4,2,3];b.spellMax=rndInt(sp[0],sp[1]);}

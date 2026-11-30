@@ -1,4 +1,4 @@
-// e2e63: the ODI colour blend (03-engine batColour, ODI_LEVEL, WORLD.oavg from tools/odi_averages.py): a batter whose
+// e2e63: the ODI (and Test) colour blend (03-engine batColour, ODI_LEVEL, WORLD.oavg from tools/odi_averages.py): a batter whose
 // real ODI average sits between two colours plays some innings as each, so over time he averages what he really did;
 // the top order no longer all play BLUE (real top six average 34), a 24-average No.7 isn't always GREEN. Settings ->
 // "Colours only" puts the old rules back; players with no real record keep the colour rules.
@@ -31,6 +31,16 @@ ok(G(`(()=>{const ks=Object.keys(WORLD.players).filter(k=>!WORLD.oavg[k]).slice(
 const sim=G(`(()=>{let r=0,o=0;const L=ODI_FX.filter(x=>x.playable&&!EXTRA_FX.includes(x.key)&&x.date>'2004');for(let i=0;i<120;i++){const fx=L[(i*37)%L.length];const M=buildMatch(fx);M.sim=true;doToss(M);simMatch(M);
   for(const I of M.inns)I.order.slice(0,6).forEach(p=>{const b=I.bt[p];if(b){r+=b.r;if(b.out)o++;}});}return r/o;})()`);
 ok(sim>30&&sim<38,'top six average '+sim.toFixed(1)+' over 120 real ODIs (real 34)');
+// Tests: the same blend from real Test era averages (WORLD.tavg, pulled towards the career average)
+ok(G(`Object.keys(WORLD.tavg||{}).length>500`),'real Test era averages in the data');
+const tmid=G(`(()=>{for(const k in WORLD.tavg){const e=WORLD.tavg[k].find(e=>e[0]===2012);const fx=WORLD.fx&&WORLD.fx[k];if(e&&e[1]>=27&&e[1]<=31&&fx&&fx.Tc&&fx.Tc[1]&&fx.Tc[1][0]!=='R')return WORLD.players[k][0];}return null;})()`);
+const tm=G(`(()=>{const p=+Object.keys(WORLD.players).find(k=>WORLD.players[k][0]===${JSON.stringify(tmid)});const n={B:0,G:0,R:0};
+  for(let i=0;i<400;i++){n[batColour({id:'t'+i,fmt:'TEST',date:'2012-06-01',teams:[3,4],inns:[],mods:{bat:{}},xi:{}},p,3,4)]++;}return{avg:testAvgAt(p,'2012-06-01'),...n};})()`);
+ok(tm.B>60&&tm.G>60,'a '+tm.avg+'-average Test No.3 ('+tmid+') plays BLUE some innings, GREEN others ('+JSON.stringify(tm)+')');
+const tsim=G(`(()=>{let r=0,o=0,inn=0,n=0;const L=REAL_TEST_FX.filter((x,i)=>i%15===0);for(const fx of L){const M=buildMatch(fx);M.sim=true;doToss(M);simMatch(M);
+  for(const I of M.inns){inn+=I.runs;n++;I.order.slice(0,6).forEach(p=>{const b=I.bt[p];if(b){r+=b.r;if(b.out)o++;}});}}return{top:r/o,inn:inn/n};})()`);
+ok(tsim.top>33&&tsim.top<41,'Test top six average '+tsim.top.toFixed(1)+' (real 37.6; colours only ~40-41)');
+ok(tsim.inn>240&&tsim.inn<320,'Test innings '+tsim.inn.toFixed(0)+' (real 282)');
 // the setting reaches the match
 G(`S.settings.odiBlend='off'`);ok(G(`buildMatch(ODI_FX.find(x=>x.playable)).odiBlend`)===false,'Settings -> Colours only reaches the match');
 console.log(fail?`e2e63: ${fail} failing`:'e2e63 ok');process.exit(fail?1:0);

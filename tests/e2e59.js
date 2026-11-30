@@ -13,7 +13,8 @@ G(`for(let i=0;i<700;i++)simFixture(nextFixture())`);
 ok(G(`S.matches.every(E=>!E.lbd)`),'quick sims skip them');
 // play the next ODI
 const r=G(`(()=>{let fx=nextFixture();while(fx.fmt!=='ODI'){simFixture(fx);fx=nextFixture();}
-  const before={team:teamRanking('ODI').map(r=>r.team),bat:playerRanking('ODI','bat',200).map(r=>r.pid)};
+  // places before = the rankings on the match day, before its result (a man can drop out as inactive by then)
+  const before={team:teamRanking('ODI',fx.date).map(r=>r.team),bat:playerRanking('ODI','bat',200,fx.date).map(r=>r.pid)};
   const M=buildMatch(fx);doToss(M);simMatch(M);const E=S.matches.at(-1);
   return{L:E.lbd,before,team:teamRanking('ODI').map(r=>[r.team,r.pts]),bat:playerRanking('ODI','bat',10).map(r=>[r.pid,r.v]),id:E.id,
     men:E.teams.flatMap(t=>E.xi[t].slice(0,11)),teams:E.teams,
