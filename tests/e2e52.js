@@ -39,4 +39,14 @@ ok(r[0]===r[1],'ODI XIs as they were, the men who batted in the real order ('+r[
 const eng=G(`(()=>{const fx=ODI_FX.find(x=>x.f.cid==='64889');if(!fx)return null;const M=buildMatch(fx),t=[...TEAMS.values()].find(x=>x.short==='ENG').id;return M.xi[t].bat.map(pName);})()`);
 ok(!eng||(eng.indexOf('ME Trescothick')<=1&&eng.indexOf('JM Anderson')>=8),'England 2004: Trescothick opens, Anderson bats low ('+(eng||[]).slice(0,3).join(', ')+')');
 ok(r[2]/r[3]>.99,'the real bowler bowls the over ('+r[2]+'/'+r[3]+')');
+// associate v associate ODIs: each bowler reads a step better for the edge (AVA_EDGE_STEP), so a whole attack of
+// associates isn't treated as part-timers - innings and hundreds near the real ones (207, 18 per 100 innings)
+const ava=G(`(()=>{let n=0,t=0,h=0;const L=ODI_FX.filter(x=>x.playable&&!TEAMS.get(+x.a)?.full&&!TEAMS.get(+x.b)?.full);
+  L.forEach((fx,i)=>{if(i%5)return;let M;try{M=buildMatch(fx);}catch(e){return;}doToss(M);simMatch(M);
+    for(const I of M.inns){if(I.maxOv&&I.maxOv<40)continue;n++;t+=I.runs;for(const b of Object.values(I.bt))if(b.r>=100)h++;}});return[n,t/n,100*h/n];})()`);
+ok(ava[0]>90&&ava[1]>190&&ava[1]<235,'associate v associate ODI innings '+ava[1].toFixed(0)+' (real 207; '+ava[0]+' innings)');
+ok(ava[2]<26,'and '+ava[2].toFixed(1)+' hundreds per 100 innings (real 18; it was 35)');
+ok(G(`(()=>{const bat=[...TEAMS.values()].find(t=>!t.full).id,bowl=[...TEAMS.values()].filter(t=>!t.full)[1].id,full=[...TEAMS.values()].find(t=>t.full).id;
+  const run=(fmt,bt,bw)=>{let k=0;for(let roll=1;roll<=100;roll++){const M={fmt},I={bat:bt,bowl:bw,no:0,eng:{plan:1,B:[{rating:5}]}},C={over:3,n:2,bi:0};if(bowlEdgeCol(M,I,C,'B',roll,1)==='')k++;}return k;};
+  return run('ODI',bat,bowl)<run('ODI',full,bowl)&&run('T20',bat,bowl)===run('T20',full,bowl);})()`),'the step only for associate v associate ODIs');
 console.log(fail?`e2e52: ${fail} failing`:'e2e52 ok');process.exit(fail?1:0);

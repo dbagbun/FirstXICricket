@@ -220,11 +220,17 @@ const BOWL_EDGE={ODI:{1:[1,.28],2:[1,.15],3:[-1,.05],4:[-1,.42],5:[-1,.62],6:[-1
   // an ODI innings with no real plan: the AI gives its best bowlers more of the overs than real captains did, so their
   // edge is smaller (keeps custom series, cups and the future at ~245 for ~7.5, tests/e2e41.js)
   ODI_AI:{1:[1,.12],2:[1,.05],3:[-1,.05],4:[-1,.42],5:[-1,.62],6:[-1,.72]}};
+// Associates' bowling ratings are measured against full members (and docked a step), so in an ODI between two
+// associates a whole attack read as part-timers and their BLUE batters got the let-offs all innings: 243 an innings and
+// 35 hundreds per 100 innings v a real 207 and 18. Associate v associate ODIs read each bowler AVA_EDGE_STEP better here
+// (215, 17 per 100). T20Is between associates already match (fifties 58 v 56 per 100) and stay as they are.
+const AVA_EDGE_STEP=1;
 function bowlEdgeCol(M,I,C,bcol,roll,col){
   if(M.bowlEdge===false||!I.eng)return bcol;
   const b=I.eng.B[C.bi];if(!b)return bcol;
   const tab=M.fmt==='ODI'&&!I.eng.plan?BOWL_EDGE.ODI_AI:(BOWL_EDGE[M.fmt]||BOWL_EDGE.ODI);
-  const[sh,p]=tab[clamp(b.rating|0,1,6)]||[0,0];if(!sh)return bcol;
+  const ava=M.fmt==='ODI'&&!TEAMS.get(+I.bowl)?.full&&!TEAMS.get(+I.bat)?.full;
+  const[sh,p]=tab[clamp((b.rating|0)-(ava?AVA_EDGE_STEP:0),1,6)]||[0,0];if(!sh)return bcol;
   // an associate's top rating is mostly earned against associates: no edge for it against a Test nation's batters
   if(sh>0&&!TEAMS.get(+I.bowl)?.full&&TEAMS.get(+I.bat)?.full)return bcol;
   const h=(((C.over*37+C.n*13+roll*11+col*5+I.no*7+3)*2246822519>>>0)%1000)/1000;
