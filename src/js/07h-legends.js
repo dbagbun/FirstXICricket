@@ -1,6 +1,7 @@
 // ═══ LEGENDS — retirements, the Hall of Fame, teams of the decade, all-time XIs ═══
 // S.hof = {retired:{pid:date}, inducted:{pid:{year,pct}}, ballots:{year:[[pid,pct]]}, onBallot:{pid:firstYear}, notes:[]}
-// Retired: a generated retirement, or 50+ caps and no match for two years. Eligible two years after retiring;
+// Retired: a real player on the day of his last real international (07r), a generated retirement, or (a generated
+// player) 50+ caps and no match for two years. Eligible two years after retiring;
 // 75% needed, at most HOF_MAX a year, five years on the ballot. The vote follows a career score.
 const HOF_CAPS=50,HOF_PCT=75,HOF_MAX=3,HOF_YEARS=5;
 function hof(){if(!S.hof)S.hof={retired:{},inducted:{},ballots:{},onBallot:{},notes:[]};return S.hof;}
@@ -23,7 +24,7 @@ function findRetirements(date){
   if(S.gen)for(const[p,g]of Object.entries(S.gen.players))if(g.ret&&g.ret<=date&&capsOf(+p)>=10)done(+p);
   const seen=new Set();
   for(const f of FORMATS)for(const pid in S.stats[f]){if(seen.has(pid))continue;seen.add(pid);
-    const c=careerOf(+pid);if(c.m>=HOF_CAPS&&c.last&&daysBetween(c.last,date)>730&&!(S.gen&&S.gen.players[pid]&&!S.gen.players[pid].ret))done(+pid);}
+    const c=careerOf(+pid);if(c.m>=HOF_CAPS&&c.last&&daysBetween(c.last,date)>730&&!realLast().has(+pid)&&!(S.gen&&S.gen.players[pid]&&!S.gen.players[pid].ret))done(+pid);}
   return out;
 }
 // The vote at the end of `year`: the career score, ranked against everyone eligible, becomes a percentage.
@@ -68,7 +69,7 @@ function allTimeXI(team,fmt){
 function storyOf(pid){
   const out=[],c=careerOf(pid),H=hof();
   if(c.first)out.push([c.first,'First international in your career']);
-  for(const m of S.ms.filter(m=>m.pid===pid))out.push([m.date,m.text+' ('+m.fmt+')']);
+  for(const m of S.ms.filter(m=>m.pid===pid))out.push([m.date,m.text+' ('+msFmt(m)+')']);
   for(const[y,A]of Object.entries(R_().awards))for(const[k,n]of AWARD_NAMES)if(A[k]&&A[k].pid===pid)out.push([y+'-12-31',n+' '+y]);
   if(H.retired[pid])out.push([H.retired[pid],'Retired']);
   if(H.inducted[pid])out.push([H.inducted[pid].year+'-12-31',`Inducted into the Hall of Fame (${H.inducted[pid].pct}%)`]);

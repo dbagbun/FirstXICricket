@@ -3,7 +3,7 @@ let REC_F={fmt:'ODI',grp:'Batting'};
 RENDER.records=(el)=>{
   const D=recordsData(REC_F.fmt),keys=REC_GROUPS.find(g=>g[0]===REC_F.grp)[1].filter(k=>k!=='w10'||REC_F.fmt==='TEST'),min=REC_MIN[REC_F.fmt];
   const rowHTML=(k,r,i)=>{
-    const who=r.pid?plink(r.pid):r.a?`${esc(pName(r.a))} &amp; ${esc(pName(r.b))}`:esc(r.label||'');
+    const who=r.pid?rlink(r.pid):r.a?`${esc(pName(r.a))} &amp; ${esc(pName(r.b))}`:esc(r.label||'');
     const ctx=r.mid?`<span class="muted" style="font-size:12px">${r.team?esc(r.team)+' ':''}${r.vs?'v '+esc(r.vs)+' · ':''}${fmtDate(r.date)}</span>`:`<span class="muted" style="font-size:12px">${esc(r.team||'')}</span>`;
     return`<tr ${r.mid?`data-mid="${r.mid}" style="cursor:pointer"`:''}><td class="muted">${i+1}</td><td>${who}<br>${ctx}</td><td class="r num"><b>${esc(String(r.txt))}</b></td></tr>`;
   };
@@ -16,7 +16,7 @@ RENDER.records=(el)=>{
   };
   el.innerHTML=`<div class="card"><div class="row"><div class="seg">${FORMATS.map(f=>`<button data-rf="${f}" class="${REC_F.fmt===f?'on':''}">${FMT_PLURAL[f]}</button>`).join('')}</div>
     <div class="seg">${REC_GROUPS.map(g=>`<button data-rg="${g[0]}" class="${REC_F.grp===g[0]?'on':''}">${g[0]}</button>`).join('')}</div></div>
-    <div class="muted" style="font-size:12px;margin-top:6px">Qualification: averages ${min.inn}+ innings, strike rate ${min.balls}+ balls, bowling averages ${min.wkts}+ wickets, economy ${min.bb}+ balls, captaincy ${min.cap}+ matches.</div></div>
+    <div class="muted" style="font-size:12px;margin-top:6px">Qualification: averages ${min.inn}+ innings, strike rate ${min.balls}+ balls, bowling averages ${min.wkts}+ wickets, economy ${min.bb}+ balls, captaincy ${min.cap}+ matches.</div>${RET_KEY_HTML}</div>
     <div class="grid g3" style="margin-top:14px">${keys.map(block).join('')}</div>${drsRecordsHTML(REC_F.fmt)}`;
   $$('[data-rf]').forEach(b=>b.onclick=()=>{REC_F.fmt=b.dataset.rf;rerender();});
   $$('[data-rg]').forEach(b=>b.onclick=()=>{REC_F.grp=b.dataset.rg;rerender();});
@@ -37,9 +37,9 @@ RENDER.players=(el)=>{
   el.innerHTML=`<div class="card"><div class="row"><div class="seg">${FORMATS.map(f=>`<button data-pf="${f}" class="${PL_F.fmt===f?'on':''}">${FMT_PLURAL[f]}</button>`).join('')}</div>
     <input type="search" id="pl-q" placeholder="Search players" value="${esc(PL_F.q)}">
     <select id="pl-t"><option value="">All teams</option>${teams.map(t=>`<option value="${t.id}" ${+PL_F.team===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select>
-    <span class="muted">${L.length} players</span></div></div>
+    <span class="muted">${L.length} players</span></div>${RET_KEY_HTML}</div>
   <div class="card tbl-wrap" style="margin-top:14px">${L.length?`<table class="num"><tr><th>Player</th>${PL_COLS.map(([k,n])=>`<th class="r ${['inn','hs','c50','ct'].includes(k)?'hide-sm':''}" data-ps="${k}" style="cursor:pointer;${PL_F.sort===k?'color:var(--cyan)':''}">${n}</th>`).join('')}</tr>
-    ${rows.map(x=>`<tr><td>${plink(x.pid)} <span class="muted" style="font-size:11px">${x.s.teams.map(teamShort).join('/')}</span></td>${PL_COLS.map(([k])=>`<td class="r ${['inn','hs','c50','ct'].includes(k)?'hide-sm':''}">${cell(k,x.s)}</td>`).join('')}</tr>`).join('')}</table>
+    ${rows.map(x=>`<tr><td>${rlink(x.pid)} <span class="muted" style="font-size:11px">${x.s.teams.map(teamShort).join('/')}</span></td>${PL_COLS.map(([k])=>`<td class="r ${['inn','hs','c50','ct'].includes(k)?'hide-sm':''}">${cell(k,x.s)}</td>`).join('')}</tr>`).join('')}</table>
     <div class="row" style="margin-top:10px">${PL_F.page>0?'<button class="btn sm" id="pl-prev">Previous</button>':''}<span class="muted">Page ${PL_F.page+1} of ${pages}</span>${PL_F.page<pages-1?'<button class="btn sm" id="pl-next">Next</button>':''}</div>`:'<div class="empty">No players yet - play some cricket.</div>'}</div>`;
   $$('[data-pf]').forEach(b=>b.onclick=()=>{PL_F.fmt=b.dataset.pf;PL_F.page=0;rerender();});
   $$('[data-ps]').forEach(b=>b.onclick=()=>{PL_F.sort=b.dataset.ps;PL_F.page=0;rerender();});
@@ -73,7 +73,7 @@ RENDER.miles=(el)=>{
   const L=S.ms.filter(m=>(!MS_F.fmt||m.fmt===MS_F.fmt)&&(!MS_F.cat||m.cat===MS_F.cat)).slice().reverse();
   el.innerHTML=`<div class="card"><div class="row"><div class="seg">${[['','All'],['ODI','ODI'],['TEST','Test']].map(([k,n])=>`<button data-mf="${k}" class="${MS_F.fmt===k?'on':''}">${n}</button>`).join('')}</div>
     <select id="ms-c"><option value="">All milestones</option>${cats.map(c=>`<option ${c===MS_F.cat?'selected':''}>${esc(c)}</option>`).join('')}</select><span class="muted">${L.length}</span></div></div>
-  <div class="card" style="margin-top:14px">${L.length?`<table>${L.slice(0,300).map(m=>`<tr ${m.mid?`data-mid="${m.mid}" style="cursor:pointer"`:''}><td class="muted num" style="white-space:nowrap">${fmtDate(m.date)}</td><td><span class="pill">${m.fmt}</span></td><td>${msWho(m)}</td><td class="sub">${esc(m.text)}</td></tr>`).join('')}</table>`:'<div class="empty">Milestones are logged live as they happen - 1,000-run careers, hundreds, five-fors, hat-tricks, fastest fifties.</div>'}</div>`;
+  <div class="card" style="margin-top:14px">${L.length?`<table>${L.slice(0,300).map(m=>`<tr ${m.mid?`data-mid="${m.mid}" style="cursor:pointer"`:''}><td class="muted num" style="white-space:nowrap">${fmtDate(m.date)}</td><td><span class="pill">${msFmt(m)}</span></td><td>${msWho(m)}</td><td class="sub">${esc(m.text)}</td></tr>`).join('')}</table>`:'<div class="empty">Milestones are logged live as they happen - 1,000-run careers, hundreds, five-fors, hat-tricks, fastest fifties.</div>'}</div>`;
   $$('[data-mf]').forEach(b=>b.onclick=()=>{MS_F.fmt=b.dataset.mf;rerender();});
   $('#ms-c').onchange=e=>{MS_F.cat=e.target.value;rerender();};
 };

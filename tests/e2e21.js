@@ -10,7 +10,7 @@ $('#sp-go').click();
 G(`(()=>{let fx;while((fx=nextFixture())&&fx.date<'2016-01-01')simFixture(fx);})()`);
 const H=G('hof()');
 ok(Object.keys(H.retired).length>20,'retirements noticed ('+Object.keys(H.retired).length+')');
-ok(Object.values(H.retired).every(d=>d>='2004-01-01'),'nobody retires in the first two years');
+ok(G(`Object.entries(hof().retired).every(([p,d])=>!realLast().has(+p)||realRetDate(+p)===d)`),'real players retire on the day of their last real international (07r)');
 const ind=Object.entries(H.inducted);
 ok(ind.length>0,'Hall of Fame inductions ('+ind.length+')');
 ok(ind.every(([p,x])=>x.pct>=75&&G(`daysBetween(hof().retired[${p}],'${x.year}-12-31')>=730`)),'inducted with 75%+, two years after retiring');

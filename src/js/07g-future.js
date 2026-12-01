@@ -90,7 +90,7 @@ function initFuture(){
     const pos={},wk=new Set();
     for(const f of games){if(f.date<cut)continue;const x=fixtureXI(f.cid,t);x.bat.forEach((p,i)=>(pos[p]=pos[p]||[]).push(i+1));wk.add(x.wk);}
     for(const p in pos){
-      if(S.gen.players[p])continue;
+      if(S.gen.players[p]||realRetDate(p))continue;   // retired for real (07r)
       const P=WORLD.players[p],d=DEBUT.get(+p)||CAREER_START,ps=pos[p].sort((a,b)=>a-b),med=ps[ps.length>>1];
       const born=d<='2002-12-31'?2002-rndInt(25,31):+d.slice(0,4)-rndInt(20,24);
       S.gen.players[p]={real:true,n:P[0],t:+t,born,st:P[1],pot:P[2]>5?5:P[2],wk:wk.has(+p),role:med<=5?'top':med<=8?'mid':'tail',debut:d};
@@ -105,7 +105,7 @@ function newYoungster(team,year,domestic){
   S.gen.players[pid]={real:false,n:genName(team),t:team,born:year-(domestic?rndInt(20,31):rndInt(18,22)),st,pot:domestic?Math.max(pot,3):pot,wk:role!=='tail'&&rnd()<.12,role,debut:null,domestic:!!domestic};
   return pid;
 }
-const activePool=(team,date)=>Object.entries(S.gen.players).filter(([,g])=>g.t===team&&!(g.ret&&g.ret<=date)&&ageOf(g,date)>=17&&!(g.me&&!(S.me&&S.me.status==='xi'))).map(([p])=>+p);   // your player only when picked
+const activePool=(team,date)=>Object.entries(S.gen.players).filter(([p,g])=>g.t===team&&!(g.ret&&g.ret<=date)&&!(g.real&&realRetDate(p))&&ageOf(g,date)>=17&&!(g.me&&!(S.me&&S.me.status==='xi'))).map(([p])=>+p);   // your player only when picked
 function yearTurnover(year){
   const date=year+'-01-01';
   for(const[p,g]of Object.entries(S.gen.players)){

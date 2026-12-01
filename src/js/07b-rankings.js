@@ -166,8 +166,8 @@ function leaderboardsHTML(E){
     .filter(([k])=>k==='r'||k==='bw'?Object.keys(L).some(x=>x.endsWith(':'+k)):L[k]&&L[k].length);
   if(!tabs.length)return'';
   const tab=tabs.some(t=>t[0]===LB_TAB)?LB_TAB:tabs[0][0];
-  const rows=(list,isTeam)=>list.map(([id,v,from],i)=>`<tr class="${(isTeam?sides:men).has(id)?'lb-hl':''}"><td class="muted">${i+1}</td>${mvCell(mv(from,i+1))}<td>${isTeam?tlabel(id):plink(id)}</td><td class="r"><b>${v}</b></td></tr>`).join('');
-  const crows=list=>list.map(([id,v,from,to],i)=>{const joint=list.some((x,j)=>j!==i&&x[1]===v);return`<tr class="${men.has(id)?'lb-hl':''}"><td class="muted">${joint?'=':''}${to}</td>${mvCell(mv(from,to))}<td>${plink(id)}</td><td class="r"><b>${v.toLocaleString()}</b></td></tr>`;}).join('');
+  const rows=(list,isTeam)=>list.map(([id,v,from],i)=>`<tr class="${(isTeam?sides:men).has(id)?'lb-hl':''}"><td class="muted">${i+1}</td>${mvCell(mv(from,i+1))}<td>${isTeam?tlabel(id):rlink(id)}</td><td class="r"><b>${v}</b></td></tr>`).join('');
+  const crows=list=>list.map(([id,v,from,to],i)=>{const joint=list.some((x,j)=>j!==i&&x[1]===v);return`<tr class="${men.has(id)?'lb-hl':''}"><td class="muted">${joint?'=':''}${to}</td>${mvCell(mv(from,to))}<td>${rlink(id)}</td><td class="r"><b>${v.toLocaleString()}</b></td></tr>`;}).join('');
   const panel=k=>{
     if(k==='team')return`<table class="num lb"><tr><th>#</th><th></th><th>Team</th><th class="r">Rating</th></tr>${rows(L.team,true)}</table>`;
     if(k==='r'||k==='bw')return Object.keys(L).filter(x=>x.endsWith(':'+k)).map(x=>{const f=x.split(':')[1];
@@ -177,7 +177,7 @@ function leaderboardsHTML(E){
   return`<div class="lbd" style="margin-top:12px"><h3 style="margin:0 0 6px">Leaderboards</h3>
     <div class="seg lb-tabs" style="flex-wrap:wrap">${tabs.map(([k,n])=>`<button data-lbt="${k}" class="${k===tab?'on':''}">${n}</button>`).join('')}</div>
     ${tabs.map(([k])=>`<div class="lb-panel" data-lbp="${k}"${k===tab?'':' hidden'}>${panel(k)}</div>`).join('')}
-    <div class="muted" style="font-size:12px;margin-top:6px">${F} after this match · ▲▼ = places moved in this match · highlighted = played in it</div></div>`;
+    <div class="muted" style="font-size:12px;margin-top:6px">${F} after this match · ▲▼ = places moved in this match · highlighted = played in it · <span class="ret-mark">†</span> retired</div></div>`;
 }
 function wireLeaderboards(root=document){
   root.querySelectorAll('.lbd [data-lbt]').forEach(b=>b.onclick=()=>{LB_TAB=b.dataset.lbt;const box=b.closest('.lbd');

@@ -26,7 +26,7 @@ RENDER.rank=(el)=>{
   }else if(RK_F.tab==='wtc'){body=wtcHTML();
   }else if(['bat','bowl','ar'].includes(RK_F.tab)){
     const L=playerRanking(f,RK_F.tab);
-    body=L.length?`<table class="num"><tr><th>#</th><th></th><th>Player</th><th class="r">Points</th></tr>${L.map((r,i)=>`<tr><td class="muted">${i+1}</td>${mvCell(rankMv(f,RK_F.tab,r.pid,i+1))}<td>${plink(r.pid)} <span class="muted" style="font-size:11px">${(S.stats[f][r.pid]?.teams||[]).map(teamShort).join('/')}</span></td><td class="r"><b>${r.v}</b></td></tr>`).join('')}</table>
+    body=L.length?`<table class="num"><tr><th>#</th><th></th><th>Player</th><th class="r">Points</th></tr>${L.map((r,i)=>`<tr><td class="muted">${i+1}</td>${mvCell(rankMv(f,RK_F.tab,r.pid,i+1))}<td>${rlink(r.pid)} <span class="muted" style="font-size:11px">${(S.stats[f][r.pid]?.teams||[]).map(teamShort).join('/')}</span></td><td class="r"><b>${r.v}</b></td></tr>`).join('')}</table>
       <div class="muted rk-note" style="font-size:12px;margin-top:8px">${rankWhen()} Form over recent matches, weighted by the strength of the opposition; newcomers count in full after ${RANK_CFG.ramp[f]} matches. Players need 5 matches and a game in the last ${Math.round(RANK_ACTIVE_DAYS/30)} months.</div>`:'<div class="empty">Nobody qualifies yet.</div>';
   }else if(RK_F.tab==='honours'){
     const ys=Object.keys(R.awards).sort().reverse();

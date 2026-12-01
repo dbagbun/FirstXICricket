@@ -436,7 +436,7 @@ function openScorecard(mid){
     <div class="muted" style="margin-bottom:10px">${E.toss?`Toss: ${esc(teamName(E.toss[0]))}, chose to ${E.toss[1]}`:'No toss'}${E.pitch?' · '+PITCHES[E.pitch].name:''}${E.reseeded?' · re-seeded knockout':''}</div>
     ${E.real?`<div class="banner" style="margin-bottom:10px">As it really happened - filled in from the real scorecard before your career began.</div>`:''}
     <div class="row" style="margin-bottom:10px">${S.logs[E.id]?'<button class="btn sm" id="sc-hl">▶ Highlights</button>':''}<button class="btn sm" id="sc-img">Save as image</button><button class="btn sm" id="sc-replay">↺ Replay this match</button></div>
-    ${scorecardHTML(E)}${rankMovesHTML(E)}${leaderboardsHTML(E)}${recBookHTML(S.ms.filter(m=>m.mid===E.id&&m.cat==='Records'))}<h3 style="margin-top:14px">Charts</h3>${chartsHTML(E)}
+    ${scorecardHTML(E)}${rankMovesHTML(E)}${leaderboardsHTML(E)}${recBookHTML(S.ms.filter(m=>m.mid===E.id&&m.cat==='Records'))}${retireHTML(S.ms.filter(m=>m.mid===E.id&&m.cat==='Retired'))}<h3 style="margin-top:14px">Charts</h3>${chartsHTML(E)}
     ${S.logs[E.id]?'<h3 style="margin-top:14px">Shots &amp; pitch maps</h3><div id="sc-field"></div>':''}
     <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">Key moments</summary>${highlightsListHTML(E)}</details>`);
   wireLeaderboards($('#modal-box'));

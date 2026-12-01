@@ -226,7 +226,8 @@ uiDoneHook=(M,E,ms,pos,aw,cn)=>{
       ${rankMovesHTML(E)}${leaderboardsHTML(E)}
       ${pos?`<div class="banner" style="margin-top:10px">Player of the series (${esc(pos.title)}): <b>${plink(pos.pid)}</b></div>`:''}
       ${recBookHTML(ms.filter(m=>m.cat==='Records'))}
-      ${ms.some(m=>m.cat!=='Records')?`<h3 style="margin-top:12px">Milestones</h3>${ms.filter(m=>m.cat!=='Records').map(m=>`<div>🏅 ${msWho(m)} <span class="sub">${esc(m.text)}</span></div>`).join('')}`:''}
+      ${ms.some(m=>m.cat!=='Records'&&m.cat!=='Retired')?`<h3 style="margin-top:12px">Milestones</h3>${ms.filter(m=>m.cat!=='Records'&&m.cat!=='Retired').map(m=>`<div>🏅 ${msWho(m)} <span class="sub">${esc(m.text)}</span></div>`).join('')}`:''}
+      ${retireHTML(ms.filter(m=>m.cat==='Retired'))}
       ${cn&&cn.length?`<h3 style="margin-top:12px">From the board room</h3>${cn.map(n=>`<div class="${n.cls==='good'?'green':n.cls==='bad'?'red':''}">${esc(n.text)}</div>`).join('')}`:''}
       ${aw&&aw.length?`<h3 style="margin-top:12px">Season review</h3><div class="stack">${honoursHTML(aw.map(a=>a.year))}</div>`:''}
       <div class="row" style="margin-top:14px"><button class="btn pri" id="r-next">Next fixture</button><button class="btn" id="r-card">Full scorecard</button><button class="btn" id="r-img">Save as image</button></div>`);
