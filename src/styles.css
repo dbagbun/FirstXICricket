@@ -289,3 +289,5 @@ tbody tr:hover td{background:rgba(30,41,59,.6)}
 .ret-card{margin:6px 0 10px}
 .ret-look{margin:4px 0 0 18px;padding:0;font-size:13px}
 .ret-look li{margin:1px 0}
+.ret-tbl{font-size:12px;margin:6px 0 2px}
+.ret-tbl td,.ret-tbl th{padding:3px 5px}

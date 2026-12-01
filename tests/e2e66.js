@@ -23,6 +23,12 @@ ok(G(`isRetired(${lara})`)&&!G(`isRetired(${mcg})`)&&!G(`isRetired(${pont})`),'L
 const L=G(`(()=>{const m=S.ms.find(m=>m.cat==='Retired'&&m.pid===${lara});return m?{text:m.text,refl:m.refl,fmt:m.fmt}:null;})()`);
 ok(L&&/^Retires from international cricket - \d+ Tests, [\d,]+ runs at [\d.]+/.test(L.text)&&/ODIs/.test(L.text),'Lara\'s notice: '+(L&&L.text));
 ok(L&&L.refl.length>=2&&L.refl.some(r=>/career runs/.test(r))&&L.fmt==='ALL','and the look back ('+(L&&L.refl.join(' | '))+')');
+// every form of the game: a row per format he played (here, or for real but not here) and all internationals together
+const car=G(`S.ms.find(m=>m.cat==='Retired'&&m.pid===${lara}).car.map(r=>r.f+(r.none?'-':''))`);
+ok(car.includes('TEST')&&car.includes('ODI'),'Lara\'s notice keeps both formats ('+car.join(', ')+')');
+ok(/all internationals: \d+ matches/.test(L.text),'and the total over all internationals');
+ok(G(`S.ms.filter(m=>m.cat==='Retired').every(m=>m.car&&[...realFmts(m.pid)].every(f=>m.car.some(r=>r.f===f)))`),'every notice covers every format the man played for real');
+ok(G(`(()=>{const h=retireTable(S.ms.find(m=>m.cat==='Retired'&&m.pid===${lara}));return/Tests/.test(h)&&/ODIs/.test(h)&&h.includes('<b>All</b>');})()`),'the table: Tests, ODIs, All');
 ok(G(`S.ms.filter(m=>m.cat==='Retired').every(m=>careerOf(m.pid).m>=RET_NOTICE_CAPS||S.ms.some(x=>x.pid===m.pid&&x.cat==='Records'))`),'notices only for men with '+G('RET_NOTICE_CAPS')+' internationals or a record');
 ok(G(`new Set(S.ms.filter(m=>m.cat==='Retired').map(m=>m.pid)).size===S.ms.filter(m=>m.cat==='Retired').length`),'once each');
 // the profile, the milestones page, records and the players list
@@ -39,7 +45,8 @@ let shown=false;
 for(let i=0;i<12&&!shown;i++){
   const r=G(`(()=>{const fx=nextFixture();const M=buildMatch(fx);doToss(M);simMatch(M);const E=S.matches.at(-1);return{id:E.id,n:S.ms.filter(m=>m.mid===E.id&&m.cat==='Retired'&&m.pid===${mcg}).length};})()`);
   await new Promise(res=>setTimeout(res,150));
-  if(r.n){const t=$('#modal-box')?.textContent||'';ok(/Retirements/.test(t)&&/GD McGrath/.test(t)&&/Looking back/.test(t),'the result screen: McGrath retires, looking back');G('closeModal()');
+  if(r.n){const t=$('#modal-box')?.textContent||'';ok(/Retirements/.test(t)&&/GD McGrath/.test(t)&&/Looking back/.test(t),'the result screen: McGrath retires, looking back');
+    ok(/Tests/.test(t)&&/ODIs/.test(t)&&/T20Is/.test(t)&&/All/.test(t),'with his Tests, ODIs and T20Is and all of them together');G('closeModal()');
     G(`openScorecard(${JSON.stringify(r.id)})`);ok(/Retirements/.test($('#modal-box').textContent),'and the scorecard');G('closeModal()');shown=true;}
   else G('closeModal()');
 }
