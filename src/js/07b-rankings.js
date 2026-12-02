@@ -62,7 +62,7 @@ const COMPOSITE=new Set(WORLD.teams.filter(t=>/ XI$/.test(t.name)).map(t=>t.id))
 function playerRanking(fmt,kind,n=20,now=careerDate()){
   const R=R_(),tab=R[kind==='ar'?'bat':kind][fmt];
   const pts=(k,pid)=>{const x=R[k][fmt][pid];return x?Math.max(0,Math.round(rankVal(x,fmt)*PLAYER_SCALE[k][fmt])):0;};
-  let L=Object.entries(tab).filter(([,x])=>x.n>=5&&daysBetween(x.d,now)<=RANK_ACTIVE_DAYS).map(([pid])=>+pid);
+  let L=Object.entries(tab).filter(([pid,x])=>x.n>=5&&daysBetween(x.d,now)<=RANK_ACTIVE_DAYS&&(fmt==='LEAGUE'||!isRetired(+pid,now))).map(([pid])=>+pid);
   if(kind==='ar')L=L.filter(pid=>R.bowl[fmt][pid]&&R.bowl[fmt][pid].n>=5).map(pid=>({pid,v:Math.round(pts('bat',pid)*pts('bowl',pid)/1000)}));
   else L=L.map(pid=>({pid,v:pts(kind,pid)}));
   return L.sort((x,y)=>y.v-x.v).slice(0,n);
@@ -248,14 +248,39 @@ function rankMv(fmt,list,id,pos){
 function seriesDone(sid){
   return fixturesOf(sid).filter(x=>x.playable).every(x=>S.done[x.key]);
 }
+// Player of the series, as the real ones are chosen: every match scored as Man of the Match is (motmScore - the
+// format's own weights, so a Test hundred isn't cut by its strike rate - x1.2 for that match's winners, x.75 for the
+// losers), POS_MOTM for each Man of the Match award in it, then the side that won the series x POS_WON (its losers
+// x POS_LOST; a drawn series neither). A tournament's winners are the side that won its final.
+const POS_MOTM=40,POS_WON=1.05,POS_LOST=.95;   // ~92% from the side that won the series (89% on match results alone)
+function seriesWinner(M){
+  const last=M[M.length-1];
+  if(last&&/final/i.test(last.stage||'')&&!/semi|quarter/i.test(last.stage||''))return last.result.winner||0;
+  const w={};for(const E of M)if(E.result.winner)w[E.result.winner]=(w[E.result.winner]||0)+1;
+  const L=Object.entries(w).sort((a,b)=>b[1]-a[1]);return L.length&&(L.length===1||L[0][1]>L[1][1])?+L[0][0]:0;
+}
+function posScores(M){
+  const tot={},won=seriesWinner(M);
+  for(const E of M){const fmt=E.fmt==='LEAGUE'?'T20':E.fmt,w=E.result&&E.result.winner;
+    for(const L of Object.values(playerMatchLines(E))){const t=tot[L.pid]=tot[L.pid]||{s:0,team:L.team,motm:0};
+      t.s+=motmScore(L,fmt)*(!w?1:L.team===w?1.2:.75);}
+    if(E.motm&&tot[E.motm]){tot[E.motm].s+=POS_MOTM;tot[E.motm].motm++;}}
+  if(won)for(const t of Object.values(tot))t.s*=t.team===won?POS_WON:M.some(E=>E.teams.includes(t.team))?POS_LOST:1;
+  return tot;
+}
 function playerOfSeries(sid){
   const R=R_();if(R.pos[sid]||!sid||!seriesDone(sid))return null;
   const M=S.matches.filter(E=>E.sid===sid);if(M.length<2)return null;
-  const tot={};
-  for(const E of M)for(const[pid,x]of Object.entries(matchScores(E,false))){const t=tot[pid]=tot[pid]||{s:0,team:x.team};t.s+=x.s;}
-  const [pid,x]=Object.entries(tot).sort((a,b)=>b[1].s-a[1].s)[0];
+  const best=Object.entries(posScores(M)).sort((a,b)=>b[1].s-a[1].s)[0];if(!best)return null;
+  const[pid,x]=best;
   R.pos[sid]={pid:+pid,team:x.team,date:M[M.length-1].date,title:M[0].series,matches:M.length};
   return R.pos[sid];
+}
+// Saves from before: every player of the series chosen again the new way (the same series, the same dates). Once (S.posV).
+function posRedo(){
+  if(!S||S.posV>=1)return;S.posV=1;
+  const R=R_();for(const sid of Object.keys(R.pos)){const M=S.matches.filter(E=>E.sid===sid);if(M.length<2)continue;
+    const best=Object.entries(posScores(M)).sort((a,b)=>b[1].s-a[1].s)[0];if(best){R.pos[sid].pid=+best[0];R.pos[sid].team=best[1].team;}}
 }
 
 // ---------- the year's awards ----------

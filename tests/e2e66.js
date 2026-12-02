@@ -39,6 +39,16 @@ ok($('#view').querySelector(`.plink.retd[data-pid="${lara}"]`)&&$('#view').query
 ok(!$('#view').querySelector(`.plink.retd[data-pid="${pont}"]`),'and not the ones still playing');
 G(`REC_F.fmt='TEST';REC_F.grp='Batting';go('records')`);ok(/retired \(names in grey\)/.test($('#view').textContent),'records explain the mark');
 ok(G(`rlink(${lara})`).includes('retd')&&!G(`rlink(${pont})`).includes('retd'),'rlink: grey and † for the retired only');
+// the rankings are for current players: retired men drop out at once
+ok(G(`['ODI','TEST','T20'].every(f=>['bat','bowl','ar'].every(k=>playerRanking(f,k,200).every(r=>!isRetired(r.pid))))`),'no retired man in the international rankings');
+ok(G(`(()=>{const R=R_();return Object.keys(R.bowl.TEST).some(p=>isRetired(+p)&&R.bowl.TEST[p].n>=5&&daysBetween(R.bowl.TEST[p].d,careerDate())<=RANK_ACTIVE_DAYS);})()`),'(some would still qualify on recent matches)');
+// player of the series: scored as Man of the Match is, awards and the series result count
+const pos=G(`(()=>{let n=0,win=0,arg=0;for(const[sid,x]of Object.entries(R_().pos)){const M=S.matches.filter(E=>E.sid===sid);const w=seriesWinner(M);
+  const best=Object.entries(posScores(M)).sort((a,b)=>b[1].s-a[1].s)[0];if(+best[0]===x.pid)arg++;if(w){n++;if(x.team===w)win++;}}return[n,win,arg,Object.keys(R_().pos).length];})()`);
+ok(pos[2]===pos[3],'each player of the series tops posScores ('+pos[2]+'/'+pos[3]+')');
+ok(pos[1]/pos[0]>.8,'and comes from the side that won the series '+(100*pos[1]/pos[0]).toFixed(0)+'% of the time ('+pos[0]+' decided series)');
+ok(G(`(()=>{const L=Object.values(R_().pos).filter(x=>x.matches>=3);return L.filter(x=>S.matches.some(E=>E.motm===x.pid&&E.series===x.title)).length/L.length;})()`)>.8,'and usually won a Man of the Match in it');
+ok(G(`(()=>{const R=R_(),keep=JSON.stringify(R.pos);for(const x of Object.values(R.pos))x.pid=1;delete S.posV;posRedo();posRedo();return JSON.stringify(R.pos)===keep&&S.posV===1;})()`),'older saves: every player of the series chosen again the same way, once');
 // McGrath's last match, played: the result screen and the scorecard look back
 (async()=>{
 let shown=false;
