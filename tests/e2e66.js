@@ -49,6 +49,12 @@ ok(pos[2]===pos[3],'each player of the series tops posScores ('+pos[2]+'/'+pos[3
 ok(pos[1]/pos[0]>.8,'and comes from the side that won the series '+(100*pos[1]/pos[0]).toFixed(0)+'% of the time ('+pos[0]+' decided series)');
 ok(G(`(()=>{const L=Object.values(R_().pos).filter(x=>x.matches>=3);return L.filter(x=>S.matches.some(E=>E.motm===x.pid&&E.series===x.title)).length/L.length;})()`)>.8,'and usually won a Man of the Match in it');
 ok(G(`(()=>{const R=R_(),keep=JSON.stringify(R.pos);for(const x of Object.values(R.pos))x.pid=1;delete S.posV;posRedo();posRedo();return JSON.stringify(R.pos)===keep&&S.posV===1;})()`),'older saves: every player of the series chosen again the same way, once');
+// the year's awards: scored the same way (internationals only, Man of the Match and player-of-the-series awards count)
+ok(G(`Object.entries(S.rk.awards).every(([y,A])=>{const sc=yearScores(S.matches.filter(E=>E.date.startsWith(y)&&E.fmt!=='LEAGUE'),y);
+  return Object.entries(sc).every(([p,x])=>x.s<=sc[A.coty.pid].s);})`),'each Cricketer of the Year tops yearScores ('+G('Object.keys(S.rk.awards).join(", ")')+')');
+ok(G(`Object.values(S.rk.awards).filter(A=>A.matches>=60).every(A=>S.matches.some(E=>E.motm===A.coty.pid&&E.date.startsWith(A.year)))`),'and won a Man of the Match that year');
+ok(G(`(()=>{const R=R_(),y=Object.keys(R.awards)[0];R.awards[y].hof=[1];const keep=JSON.stringify(R.awards);for(const A of Object.values(R.awards))A.coty.pid=1;R.awards[y].hof=[1];
+  delete S.awV;awRedo();awRedo();const ok=JSON.stringify(R.awards)===keep&&S.awV===1;delete R.awards[y].hof;return ok;})()`),'older saves: the awards given again the same way, once, the Hall of Fame class kept');
 // McGrath's last match, played: the result screen and the scorecard look back
 (async()=>{
 let shown=false;

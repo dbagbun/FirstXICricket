@@ -11,19 +11,6 @@ const rankPts=elo=>Math.round((elo-1000)/5);
 function blankRankings(){const e=()=>({});return{team:perFmt(e),yr:perFmt(e),bat:perFmt(e),bowl:perFmt(e),pos:{},awards:{},awardYear:0};}
 function R_(){if(!S.rk)S.rk=blankRankings();return S.rk;}
 
-// MOTM-style score for every player in a match (shared with pickMOTM's formula, without the winner bonus option)
-function matchScores(E,winnerBonus=true){
-  const out={};
-  for(const L of Object.values(playerMatchLines(E))){
-    let s=L.b>0?L.r*(L.r/L.b):L.r;
-    s+=L.w*25+L.md*10;
-    if(L.bb>0)s-=(L.br/(L.bb/6))*3;
-    s+=L.ct*10+(L.ctk||0)*8+L.st*15+L.ro*12+L.c100*30+L.c50*15+L.w5*40;
-    if(winnerBonus&&E.result.winner&&L.team===E.result.winner)s*=1.25;
-    out[L.pid]={s,team:L.team,L};
-  }
-  return out;
-}
 function applyRankings(E){
   const R=R_(),T=R.team[E.fmt],[a,b]=E.teams,y=E.date.slice(0,4);
   rankRelease(E.date);R.wk.last=E.date;
@@ -284,15 +271,25 @@ function posRedo(){
 }
 
 // ---------- the year's awards ----------
-function awardsFor(year){
-  const M=S.matches.filter(E=>E.date.startsWith(year));if(M.length<AWARD_MIN_MATCHES)return null;
-  const score={},runs=perFmt(()=>({})),wk=perFmt(()=>({}));
-  const newcomer=p=>{const g=genP(p),d=DEBUT.get(p)||(g&&!g.real&&g.debut)||'';return d>=(+year-1)+'-01-01'&&daysBetween(CAREER_START,d)>365;};
-  for(const E of M){
-    for(const[pid,x]of Object.entries(matchScores(E,false))){const o=score[pid]=score[pid]||{s:0,tm:{}};o.s+=x.s;o.tm[x.team]=(o.tm[x.team]||0)+1;}
-    for(const I of E.inns){for(const r of I.bt)runs[E.fmt][r[0]]=(runs[E.fmt][r[0]]||0)+r[1];for(const w of I.bw)wk[E.fmt][w[0]]=(wk[E.fmt][w[0]]||0)+w[4];}
-  }
+// The year's player awards are scored as player of the series is: every international scored as Man of the Match
+// is (motmScore, x1.2 for the match's winners, x.75 for its losers), POS_MOTM for each Man of the Match award and
+// POS_AWARD for each player-of-the-series award he won that year. Franchise league games don't count.
+const POS_AWARD=60;
+function yearScores(M,year){
+  const score={},R=R_();
+  for(const E of M){const w=E.result&&E.result.winner;
+    for(const L of Object.values(playerMatchLines(E))){const o=score[L.pid]=score[L.pid]||{s:0,tm:{},motm:0,pos:0};
+      o.s+=motmScore(L,E.fmt)*(!w?1:L.team===w?1.2:.75);o.tm[L.team]=(o.tm[L.team]||0)+1;}
+    if(E.motm&&score[E.motm]){score[E.motm].s+=POS_MOTM;score[E.motm].motm++;}}
+  for(const x of Object.values(R.pos))if(x.date.startsWith(year)&&score[x.pid]){score[x.pid].s+=POS_AWARD;score[x.pid].pos++;}
   for(const o of Object.values(score))o.team=+Object.entries(o.tm).sort((a,b)=>b[1]-a[1])[0][0];   // his main team that year
+  return score;
+}
+function awardsFor(year){
+  const M=S.matches.filter(E=>E.date.startsWith(year)&&E.fmt!=='LEAGUE');if(M.length<AWARD_MIN_MATCHES)return null;
+  const score=yearScores(M,year),runs=perFmt(()=>({})),wk=perFmt(()=>({}));
+  const newcomer=p=>{const g=genP(p),d=DEBUT.get(p)||(g&&!g.real&&g.debut)||'';return d>=(+year-1)+'-01-01'&&daysBetween(CAREER_START,d)>365;};
+  for(const E of M)for(const I of E.inns){for(const r of I.bt)runs[E.fmt][r[0]]=(runs[E.fmt][r[0]]||0)+r[1];for(const w of I.bw)wk[E.fmt][w[0]]=(wk[E.fmt][w[0]]||0)+w[4];}
   const best=(o,f=()=>true)=>{const e=Object.entries(o).filter(([p,v])=>f(+p,v)).sort((a,b)=>(b[1].s??b[1])-(a[1].s??a[1]))[0];return e?{pid:+e[0],v:Math.round(e[1].s??e[1])}:null;};
   const full=t=>TEAMS.get(+t)?.full;
   const A={year,matches:M.length};
@@ -317,6 +314,13 @@ function yearEnd(E){
     R.awardYear=yy;
   }
   return out;
+}
+// Saves from before: every year's awards given again the new way (internationals only, scored as above); a Hall of
+// Fame class stays as it was. Once (S.awV), after posRedo.
+function awRedo(){
+  if(!S||S.awV>=1)return;S.awV=1;
+  const R=R_();for(const y of Object.keys(R.awards)){const A=awardsFor(String(y));if(!A)continue;const hof=R.awards[y].hof;
+    R.awards[y]=A;if(hof)A.hof=hof;}
 }
 // Saves from before the steadier player rankings (RANK_CFG): recount the batting and bowling averages from the
 // scorecards once at the new weight. Team ratings, awards and the history are left as they are.

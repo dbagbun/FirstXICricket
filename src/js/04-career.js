@@ -7,8 +7,9 @@ function newCareer(opts={}){
     settings:{dice:'auto',captain:'auto',knockouts:'timeline',batColours:'player',ratings:'era',history:'after',selection:'auto',form:'on',broadcast:'standard',font:'barlow',voice:false,voiceRate:1.05,future:'on',drs:'era',t20wc:'on',t20cards:'designed',assocTiers:'on',odiBlend:'on',bowlEdge:'on',badges:'flags',t20is:'on',myTeam:+opts.myTeam||0,ballDelay:250,sound:false,tv:true},
     t20iFrom:'',      // real T20Is from this date ('' = all; old saves get theirs from where they were)
     ctSplit:1,        // catches in the field and as keeper kept apart (older saves: splitCatches)
-    rtTo:'',
-    posV:1,           // players of the series chosen by posScores (older saves: posRedo)          // retirements processed up to this date (07r retireTick; older saves: retireMigrate)
+    rtTo:'',          // retirements processed up to this date (07r retireTick; older saves: retireMigrate)
+    posV:1,           // players of the series chosen by posScores (older saves: posRedo)
+    awV:1,            // the year's awards scored by yearScores (older saves: awRedo)
     msV:3,            // every milestone's first ten told their order, five-fors every 5th, ten-wicket matches, runs every 1,000, wickets every 50 (older saves: msNthFew)
     xfSeen:[...EXTRA_FX],   // added ODIs, Tests and T20Is this career already knows about (extraFxCheck)
     rkSteady:2,       // steadier player rankings, real-style team ratings (older saves: rankSteady)
