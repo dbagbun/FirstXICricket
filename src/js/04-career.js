@@ -10,7 +10,7 @@ function newCareer(opts={}){
     rtTo:'',          // retirements processed up to this date (07r retireTick; older saves: retireMigrate)
     posV:1,           // players of the series chosen by posScores (older saves: posRedo)
     awV:1,            // the year's awards scored by yearScores (older saves: awRedo)
-    msV:3,            // every milestone's first ten told their order, five-fors every 5th, ten-wicket matches, runs every 1,000, wickets every 50 (older saves: msNthFew)
+    msV:4,            // every milestone's first ten told their order, five-fors every 5th, ten-wicket matches, runs every 1,000, wickets every 50 (older saves: msNthFew)
     xfSeen:[...EXTRA_FX],   // added ODIs, Tests and T20Is this career already knows about (extraFxCheck)
     rkSteady:2,       // steadier player rankings, real-style team ratings (older saves: rankSteady)
     done:{},          // fixture no / test id -> match id
@@ -157,20 +157,42 @@ const bowlEcon=s=>s.bb?s.br/(s.bb/6):NaN;
 const bowlSR=s=>s.bw?s.bb/s.bw:NaN;
 
 // ---------- milestones (port of modMilestones; logged live for fastest 50/100 and hat-tricks) ----------
+const MS_STEP=(a,b,st)=>Array.from({length:Math.floor((b-a)/st)+1},(_,i)=>a+i*st);
 const MS_DEFS=[
-  {cat:'Career Runs',key:s=>s.r,thr:Array.from({length:20},(_,i)=>1000*(i+1)),txt:t=>t.toLocaleString()+' career runs'},   // every 1,000
-  {cat:'Centuries',key:s=>s.c100,thr:[1,10,20,30,40],txt:t=>t===1?'Maiden century':t+' career centuries'},
-  {cat:'Career Wickets',key:s=>s.bw,thr:Array.from({length:16},(_,i)=>50*(i+1)),txt:t=>t+' career wickets'},   // every 50
-  {cat:'Five-wicket hauls',key:s=>s.w5,thr:[1,...Array.from({length:14},(_,i)=>5*(i+1))],txt:t=>t===1?'First five-wicket haul':t+' five-wicket hauls'},
-  {cat:'Ten-wicket matches',key:s=>s.w10||0,thr:[1,...Array.from({length:6},(_,i)=>5*(i+1))],txt:t=>t===1?'First ten-wicket match':t+' ten-wicket matches'},   // Tests only (w10)
-  {cat:'Career Catches',key:s=>s.ct,thr:[25,50,75,100,150],txt:t=>t+' career catches'},
-  {cat:'Keeping dismissals',key:s=>(s.ctk||0)+s.st,thr:[50,100,150,200,250,300,400],txt:t=>t+' dismissals as keeper'},
-  {cat:'Caps',key:s=>s.m,thr:[50,100,150,200],txt:t=>t+' caps'},
-  {cat:'All-rounder',key:s=>s.r>=1000&&s.bw>=50?1:0,thr:[1],txt:()=>'The double: 1,000 runs and 50 wickets'},
+  {cat:'Career Runs',key:s=>s.r,thr:MS_STEP(1000,20000,1000),txt:t=>t.toLocaleString()+' career runs'},   // every 1,000
+  {cat:'Centuries',key:s=>s.c100,thr:[1,...MS_STEP(5,50,5)],txt:t=>t===1?'Maiden century':t+' career centuries'},
+  {cat:'Double centuries',key:s=>s.c200||0,thr:[1,2,3,5,10],txt:t=>t===1?'Maiden double century':t+' double centuries'},
+  {cat:'Fifties',key:s=>s.c50,thr:[25,50,75,100],txt:t=>t+' career fifties'},
+  {cat:'Sixes',key:s=>s.f6,thr:MS_STEP(50,500,50),txt:t=>t+' career sixes'},
+  {cat:'Career Wickets',key:s=>s.bw,thr:MS_STEP(50,800,50),txt:t=>t+' career wickets'},   // every 50
+  {cat:'Five-wicket hauls',key:s=>s.w5,thr:[1,...MS_STEP(5,70,5)],txt:t=>t===1?'First five-wicket haul':t+' five-wicket hauls'},
+  {cat:'Ten-wicket matches',key:s=>s.w10||0,thr:[1,...MS_STEP(5,30,5)],txt:t=>t===1?'First ten-wicket match':t+' ten-wicket matches'},   // Tests only (w10)
+  {cat:'Career Catches',key:s=>s.ct,thr:MS_STEP(25,250,25),txt:t=>t+' career catches'},
+  {cat:'Keeping dismissals',key:s=>(s.ctk||0)+s.st,thr:[50,100,150,200,250,300,350,400,450,500],txt:t=>t+' dismissals as keeper'},
+  {cat:'Caps',key:s=>s.m,thr:MS_STEP(50,450,50),txt:t=>t+' caps'},
+  {cat:'Captaincy',key:s=>s.cm,thr:[50,100,150,200],txt:t=>t+' matches as captain'},
+  {cat:'Wins as captain',key:s=>s.cw,thr:[25,50,75,100,150],txt:t=>t+' wins as captain'},
+  {cat:'Man of the Match',key:s=>s.motm,thr:MS_STEP(10,60,10),txt:t=>t+' Man of the Match awards'},
+  // the double, and every multiple of it: 2,000 runs and 100 wickets, 3,000 and 150 ...
+  {cat:'All-rounder',key:s=>Math.min(Math.floor(s.r/1000),Math.floor(s.bw/50)),thr:[1,2,3,4,5,6,8,10],
+    txt:t=>t===1?'The double: 1,000 runs and 50 wickets':`The double: ${(1000*t).toLocaleString()} runs and ${50*t} wickets`},
 ];
+// International milestones across Tests, ODIs and T20Is together (fmt 'ALL', shown as 'Intl'), for men who have played
+// more than one of them (a one-format man has the format's own milestone already).
+const MS_INTL=[
+  {cat:'International runs',key:c=>c.r,thr:MS_STEP(10000,35000,5000),txt:t=>t.toLocaleString()+' international runs'},
+  {cat:'International hundreds',key:c=>c.c100,thr:[25,50,75,100],txt:t=>t+' international hundreds'},
+  {cat:'International wickets',key:c=>c.bw,thr:MS_STEP(300,1300,100),txt:t=>t+' international wickets'},
+  {cat:'International caps',key:c=>c.m,thr:MS_STEP(300,650,50),txt:t=>t+' international matches'},
+];
+function intlStats(pid){
+  const c={r:0,c100:0,bw:0,m:0,n:0};
+  for(const f of INTL){const s=S.stats[f]&&S.stats[f][pid];if(!s||!s.m)continue;c.n++;c.r+=s.r;c.c100+=s.c100;c.bw+=s.bw;c.m+=s.m;}
+  return c;
+}
 // How many players reached each career milestone before (per format, in this career's records): S.msN[fmt:cat:thr].
 // Rebuilt from S.ms for saves that don't have it yet.
-const MS_COUNTED=new Set(MS_DEFS.map(d=>d.cat));
+const MS_COUNTED=new Set([...MS_DEFS,...MS_INTL].map(d=>d.cat));
 // The order is said for the first MS_NTH_SHOW to reach any career milestone ("100 career wickets - the 1st player to
 // get there"), never for a maiden century or a first five-for (everyone gets one). It's counted either way.
 const MS_NTH_SHOW=10,msIsFirst=(cat,thr)=>thr===1&&(cat==='Centuries'||cat==='Five-wicket hauls');
@@ -179,13 +201,17 @@ const MS_NTH_TXT=nth=>` - the ${ordinal(nth)} player to get there`;
 // Saves from before every milestone said it (and before the five-for steps of 5 and ten-wicket matches): add it to
 // the first ten of each, and mark the new milestones a player has already passed - quietly, counted but not
 // back-dated - so the next match doesn't log them late. Once per version (S.msV: 2 = order for all, five-fors every 5th,
-// ten-wicket matches; 3 = runs every 1,000 and wickets every 50).
+// ten-wicket matches; 3 = runs every 1,000 and wickets every 50; 4 = doubles, fifties, sixes, captaincy, Man of the Match,
+// the double's multiples, hundreds every 5, more caps and catches, international totals).
 function msNthFew(){
-  if(!S||(S.msV||0)>=3)return;S.msV=3;
+  if(!S||(S.msV||0)>=4)return;S.msV=4;
   for(const m of S.ms||[])if(m.nth&&MS_COUNTED.has(m.cat)&&msShowNth(m.cat,m.thr,m.nth)&&!/player to get there/.test(m.text))m.text+=MS_NTH_TXT(m.nth);
   const N=msCount();S.msKeys=S.msKeys||{};
   for(const f of FORMATS)for(const[pid,s]of Object.entries(S.stats[f]||{}))for(const d of MS_DEFS)for(const t of d.thr)if(d.key(s)>=t){
     const k=f+':'+(+pid)+':'+d.cat+':'+t;if(!S.msKeys[k]){S.msKeys[k]=1;N[f+':'+d.cat+':'+t]=(N[f+':'+d.cat+':'+t]||0)+1;}}
+  const P=new Set();for(const f of INTL)for(const p of Object.keys(S.stats[f]||{}))P.add(+p);
+  for(const pid of P){const c=intlStats(pid);if(c.n<2)continue;for(const d of MS_INTL)for(const t of d.thr)if(d.key(c)>=t){
+    const k='ALL:'+pid+':'+d.cat+':'+t;if(!S.msKeys[k]){S.msKeys[k]=1;N['ALL:'+d.cat+':'+t]=(N['ALL:'+d.cat+':'+t]||0)+1;}}}
 }
 function msCount(){if(!S.msN){S.msN={};for(const m of S.ms)if(MS_COUNTED.has(m.cat)){const k=m.fmt+':'+m.cat+':'+m.thr;S.msN[k]=(S.msN[k]||0)+1;}}return S.msN;}
 function logMilestone(fmt,pid,cat,thr,E,text,extra){
@@ -204,6 +230,7 @@ function checkMilestones(E){
   for(const t of E.teams)for(const pid of E.xi[t].slice(0,11)){
     const s=ST[pid];if(!s)continue;
     for(const d of MS_DEFS){const v=d.key(s);for(const thr of d.thr)if(v>=thr){const m=logMilestone(E.fmt,pid,d.cat,thr,E,d.txt(thr),{team:t});if(m)out.push(m);}}
+    if(INTL.includes(E.fmt)){const c=intlStats(pid);if(c.n>=2)for(const d of MS_INTL){const v=d.key(c);for(const thr of d.thr)if(v>=thr){const m=logMilestone('ALL',pid,d.cat,thr,E,d.txt(thr),{team:t});if(m)out.push(m);}}}
   }
   for(const e of E.ev)if(e[0]==='hat'){const m=logMilestone(E.fmt,e[1],'Hat-trick',E.id,E,'Hat-trick!');if(m)out.push(m);}
   return out;
