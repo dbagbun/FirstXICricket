@@ -77,11 +77,13 @@ function openPlayer(pid){
     <tr><td>${s.m}</td><td>${s.inn}</td><td>${s.no}</td><td>${s.r}</td><td>${s.hs}${s.hsNo?'*':''}</td><td>${f2(batAvg(s))}</td><td>${f1(batSR(s))}</td><td>${s.c100}</td><td>${s.c50}</td><td>${s.bw}</td><td>${s.best[0]}/${s.best[1]}</td><td>${f2(bowlAvg(s))}</td><td>${f2(bowlEcon(s))}</td><td>${s.w5}</td>${f==='TEST'?`<td>${s.w10||0}</td>`:''}<td>${s.ct}</td><td>${s.ctk||0}</td><td>${s.st}</td><td>${s.ro||0}</td><td>${s.motm}</td></tr></table></div>`).join(''):'<p class="muted">Hasn\'t played in this career yet.</p>'}
   ${recent.length?`<h3>Recent matches</h3><table>${recent.map(E=>`<tr data-mid="${E.id}" style="cursor:pointer"><td>${fmtDate(E.date)}</td><td>${E.fmt}</td><td>v ${badge(otherOf(E,E.teams.find(t=>E.xi[t].slice(0,11).includes(pid))))}</td><td class="r num">${line(E)}</td></tr>`).join('')}</table>`:''}
   ${(()=>{const h=playerHonours(pid);return h.ranks.length||h.awards.length?`<h3>Rankings &amp; honours</h3>${h.ranks.map(x=>`<span class="pill" style="margin:0 4px 4px 0">${esc(x)}</span>`).join('')}${h.awards.map(x=>`<div>🏆 ${esc(x)}</div>`).join('')}`:'';})()}
+  ${playerVsHTML(pid)}
   ${playerShotsHTML(pid)}
   ${nemesisHTML(pid)}
   ${(()=>{const st=storyOf(pid);return st.length>1?`<details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Career story</summary>${st.map(([d,t])=>`<div><span class="muted">${fmtDate(d)}</span> ${esc(t)}</div>`).join('')}</details>`:'';})()}
   ${ms.length?`<h3>Milestones</h3>${ms.slice(0,10).map(msRow).join('')}${ms.length>10?`<details style="margin-top:4px"><summary class="muted" style="cursor:pointer">All milestones (${ms.length})</summary>${ms.slice(10).map(msRow).join('')}</details>`:''}`:''}`);
   $('#pa-edit').onclick=()=>$('#pa-form').classList.toggle('hidden');
+  playerVsWire(pid);
   $('#pa-cmp').onclick=()=>{Q_F.mode='cmp';Q_F.c1=pName(pid);Q_F.c2='';const f=FORMATS.find(f=>S.stats[f][pid]);if(f)Q_F.fmt=f;closeModal();go('query');};
   $('#pa-save').onclick=()=>{S.attrEdits[pid]={style:$('#pa-style').value,rating:+$('#pa-rating').value,max:clamp(+$('#pa-max').value,0,10),bat:$('#pa-bat').value};if(S.attrEdits[pid].style==='N')Object.assign(S.attrEdits[pid],{rating:7,max:0});saveGame();openPlayer(pid);};
   $('#pa-reset').onclick=()=>{delete S.attrEdits[pid];saveGame();openPlayer(pid);};

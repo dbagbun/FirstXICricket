@@ -18,10 +18,21 @@ const REC_NAME={runs:'Most runs',hs:'Highest individual score',avg:'Highest batt
 for(let w=1;w<=10;w++)REC_NAME['p'+w]=`Highest ${ordinal(w)}-wicket partnership`;
 
 let REC_CACHE=null;
-function recordsData(fmt){
-  const key=fmt+':'+S.matches.length;
+// Records against one nation (vs) and/or for one side (team): only matches between them, and only the side(s) facing
+// vs - its players' runs and wickets, its totals, its wins - counted from the archive. Qualification x REC_VS_MIN.
+const REC_VS_MIN=.4;
+const recMin=(fmt,F)=>{const m=REC_MIN[fmt];if(!F||!(F.team||F.vs))return m;const o={};for(const k in m)o[k]=Math.max(1,Math.round(m[k]*REC_VS_MIN));return o;};
+function recSide(F){
+  const team=+(F&&F.team)||0,vs=+(F&&F.vs)||0;if(!team&&!vs)return null;
+  return{team,vs,match:E=>(!team||E.teams.includes(team))&&(!vs||E.teams.includes(vs))&&!(team&&team===vs),ok:t=>team?t===team:t!==vs};
+}
+function recordsData(fmt,F){
+  const R=recSide(F),key=fmt+':'+S.matches.length+':'+(R?R.team+'v'+R.vs:'');
   if(REC_CACHE&&REC_CACHE.key===key&&REC_CACHE.S===S)return REC_CACHE.data;
-  const ST=S.stats[fmt],min=REC_MIN[fmt],P=Object.entries(ST).map(([pid,s])=>({pid:+pid,s}));
+  let ST=S.stats[fmt],TT=S.teams[fmt];
+  if(R){ST={};TT={};for(const E of S.matches)if(E.fmt===fmt&&R.match(E))addStats(E,ST,TT,R.ok);}
+  const on=t=>!R||R.ok(t),inM=E=>E.fmt===fmt&&(!R||R.match(E));
+  const min=recMin(fmt,F),P=Object.entries(ST).map(([pid,s])=>({pid:+pid,s}));
   const team=s=>s.teams.map(teamShort).join('/');
   const top=(arr,val,fmtv,dir=-1,filter=()=>true)=>arr.filter(x=>filter(x)&&isFinite(val(x))).sort((a,b)=>dir*(val(a)-val(b))||0).slice(0,10)
     .map(x=>({pid:x.pid,v:val(x),txt:fmtv(x),team:team(x.s)}));
@@ -53,26 +64,27 @@ function recordsData(fmt){
   // per-match archive scans
   const keepers=new Map(),fielders=new Map(),f50=[],f100=[],bbm=[],parts=[],tots=[],lows=[],winr=[],winw=[];
   for(const E of S.matches){
-    if(E.fmt!==fmt)continue;
+    if(!inM(E))continue;
     const mb={};
     E.inns.forEach((I,ii)=>{
       const sub={mid:E.id,date:E.date,team:teamShort(I.bat),vs:teamShort(I.bowl)};
-      tots.push({v:I.runs+(I.wkts<10?.1:0),txt:I.runs+(I.wkts<10?'/'+I.wkts+(I.why==='declared'?'d':''):''),...sub,label:teamName(I.bat)});
+      if(on(I.bat)){tots.push({v:I.runs+(I.wkts<10?.1:0),txt:I.runs+(I.wkts<10?'/'+I.wkts+(I.why==='declared'?'d':''):''),...sub,label:teamName(I.bat)});
       if(I.why==='all out')lows.push({v:I.runs,txt:String(I.runs),...sub,label:teamName(I.bat)});
+      }
       for(const r of I.bt){
-        if(r[8])f50.push({pid:r[0],v:r[8],txt:r[8]+' balls',...sub});
-        if(r[9])f100.push({pid:r[0],v:r[9],txt:r[9]+' balls',...sub});
+        if(r[8]&&on(I.bat))f50.push({pid:r[0],v:r[8],txt:r[8]+' balls',...sub});
+        if(r[9]&&on(I.bat))f100.push({pid:r[0],v:r[9],txt:r[9]+' balls',...sub});
         // catches in the field to the fielders; the keeper's catches and stumpings to the keepers (nothing else: an old
         // scorecard can carry a fielder on a bowled or lbw)
-        const f=r[7],how=r[5];if(!f||!(how==='ct'||how==='ctof'||how==='ctwk'||how==='st'))continue;
+        const f=r[7],how=r[5];if(!on(I.bowl)||!f||!(how==='ct'||how==='ctof'||how==='ctwk'||how==='st'))continue;
         const m=how==='st'||how==='ctwk'||f===E.xi[I.bowl][11]?keepers:fielders;
         m.set(f,(m.get(f)||0)+1);
       }
-      for(const p of I.parts)parts.push({v:p[2],txt:p[2]+(p[5]?'':'*'),w:p[4],a:p[0],b:p[1],...sub});
-      for(const w of I.bw){const x=mb[w[0]]=mb[w[0]]||{w:0,r:0,team:I.bowl};x.w+=w[4];x.r+=w[3];}
+      if(on(I.bat))for(const p of I.parts)parts.push({v:p[2],txt:p[2]+(p[5]?'':'*'),w:p[4],a:p[0],b:p[1],...sub});
+      if(on(I.bowl))for(const w of I.bw){const x=mb[w[0]]=mb[w[0]]||{w:0,r:0,team:I.bowl};x.w+=w[4];x.r+=w[3];}
     });
     if(fmt==='TEST')for(const pid in mb)bbm.push({pid:+pid,v:mb[pid].w*1000-mb[pid].r,txt:mb[pid].w+'/'+mb[pid].r,mid:E.id,date:E.date});
-    const r=E.result;
+    const r=E.result;if(r.winner&&!on(r.winner))continue;
     if(r.type==='runs')winr.push({v:r.margin,txt:r.margin+' runs',label:teamName(r.winner),mid:E.id,date:E.date,vs:teamShort(otherOf(E,r.winner))});
     if(r.type==='inns')winr.push({v:r.margin+1000,txt:'Inns & '+r.margin,label:teamName(r.winner),mid:E.id,date:E.date,vs:teamShort(otherOf(E,r.winner))});
     if(r.type==='wkts'){const I=E.inns[E.inns.length-1],left=fmt==='TEST'?0:(I.mo||50)*6-I.lb;winw.push({v:r.margin*1000+left,txt:r.margin+' wkts'+(left?` (${left} balls left)`:''),label:teamName(r.winner),mid:E.id,date:E.date,vs:teamShort(otherOf(E,r.winner))});}
@@ -85,7 +97,11 @@ function recordsData(fmt){
   D.part=t10(parts.slice());
   for(let w=1;w<=10;w++)D['p'+w]=t10(parts.filter(p=>p.w===w));
   D.tot=t10(tots);D.low=t10(lows,1);D.winr=t10(winr);D.winw=t10(winw);
-  D.teamwl=Object.entries(S.teams[fmt]).map(([t,T])=>({team:+t,v:T.w/Math.max(1,T.p),T})).sort((a,b)=>b.v-a.v);
+  if(R&&R.team&&!R.vs){   // one side: its results against each nation
+    const H={};for(const E of S.matches){if(!inM(E))continue;const o=otherOf(E,R.team),T=H[o]=H[o]||{p:0,w:0,l:0,t:0,d:0,nr:0},r=E.result;
+      T.p++;if(r.type==='tie')T.t++;else if(r.type==='draw')T.d++;else if(r.type==='nr')T.nr++;else if(r.winner===R.team)T.w++;else T.l++;}
+    D.teamwl=Object.entries(H).map(([t,T])=>({team:R.team,vs:+t,v:T.w/Math.max(1,T.p),T})).sort((a,b)=>b.T.p-a.T.p||b.v-a.v);
+  }else D.teamwl=Object.entries(TT).map(([t,T])=>({team:+t,vs:R?R.vs:0,v:T.w/Math.max(1,T.p),T})).sort((a,b)=>b.v-a.v);
   REC_CACHE={key,S,data:D};
   return D;
 }

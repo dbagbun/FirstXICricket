@@ -40,3 +40,34 @@ function hofCardHTML(){
   return`<div class="card"><h3>Hall of Fame</h3><div class="sub" style="margin-bottom:6px">The class of ${y}</div>${cls.map(([p,x])=>`<div>🏛️ ${plink(+p)} <span class="muted">${x.pct}%</span></div>`).join('')}
     <div class="muted" style="font-size:12px;margin-top:6px">${plural(ind.length,'member')} in all.</div><button class="btn sm" style="margin-top:6px" id="hof-go">Legends</button></div>`;
 }
+
+// ---------- a player against each side (profile) ----------
+// Per opponent in one format: his side's results, his batting and bowling, from the archive.
+function playerVsRows(pid,fmt){
+  const O=new Map();
+  for(const E of S.matches){
+    if(E.fmt!==fmt)continue;
+    // (a few composite XIs carry a man on both sides; the career tables count both, so do we)
+    for(const t of E.teams.filter(t=>E.xi[t].slice(0,11).includes(pid))){
+    const o=otherOf(E,t),x=O.get(o)||{vs:o,m:0,w:0,l:0,inn:0,no:0,r:0,hs:0,hsNo:0,c100:0,c50:0,bw:0,br:0,best:[0,0],w5:0};
+    x.m++;if(E.result.winner===t)x.w++;else if(E.result.winner)x.l++;
+    for(const I of E.inns){
+      if(I.bat===t)for(const r of I.bt)if(r[0]===pid){x.inn++;x.r+=r[1];if(!r[5])x.no++;if(r[1]>x.hs||(r[1]===x.hs&&!r[5])){x.hs=r[1];x.hsNo=r[5]?0:1;}if(r[1]>=100)x.c100++;else if(r[1]>=50)x.c50++;}
+      if(I.bowl===t)for(const w of I.bw)if(w[0]===pid){x.bw+=w[4];x.br+=w[3];if(w[4]>=5)x.w5++;if(w[4]>x.best[0]||(w[4]===x.best[0]&&w[3]<x.best[1]))x.best=[w[4],w[3]];}
+    }
+    O.set(o,x);
+  }}
+  return[...O.values()].sort((a,b)=>b.m-a.m||b.r-a.r);
+}
+const VS_FMT={};   // the format chosen on each profile's "Against each side" table
+function playerVsHTML(pid){
+  const fs=FORMATS.filter(f=>S.stats[f][pid]);if(!fs.length)return'';
+  const f=fs.includes(VS_FMT[pid])?VS_FMT[pid]:fs[0],L=playerVsRows(pid,f),bowls=L.some(x=>x.bw||x.br);
+  return`<details id="pv-box" style="margin-top:10px"${VS_FMT[pid]?' open':''}><summary class="muted" style="cursor:pointer">Against each side</summary>
+    ${fs.length>1?`<div class="seg" style="margin:6px 0">${fs.map(x=>`<button data-pvf="${x}" class="${x===f?'on':''}">${FMT_PLURAL[x]}</button>`).join('')}</div>`:''}
+    <div class="tbl-wrap"><table class="num"><tr><th>v</th><th class="r">M</th><th class="r hide-sm" title="his side's wins and losses">W-L</th><th class="r">Runs</th><th class="r">HS</th><th class="r">Avg</th><th class="r hide-sm">100</th><th class="r hide-sm">50</th>${bowls?'<th class="r">Wkts</th><th class="r">BB</th><th class="r">Avg</th>':''}</tr>
+    ${L.map(x=>`<tr><td>${badge(x.vs)}</td><td class="r">${x.m}</td><td class="r hide-sm">${x.w}-${x.l}</td><td class="r">${x.r}</td><td class="r">${x.inn?x.hs+(x.hsNo?'*':''):'-'}</td><td class="r">${x.inn-x.no?f2(x.r/(x.inn-x.no)):'-'}</td><td class="r hide-sm">${x.c100}</td><td class="r hide-sm">${x.c50}</td>${bowls?`<td class="r">${x.bw}</td><td class="r">${x.bw?x.best[0]+'/'+x.best[1]:'-'}</td><td class="r">${x.bw?f2(x.br/x.bw):'-'}</td>`:''}</tr>`).join('')}</table></div></details>`;
+}
+function playerVsWire(pid){
+  $$('[data-pvf]').forEach(b=>b.onclick=()=>{VS_FMT[pid]=b.dataset.pvf;const box=$('#pv-box');if(box)box.outerHTML=playerVsHTML(pid);playerVsWire(pid);});
+}

@@ -100,11 +100,15 @@ function pickMOTM(E){
 // ---------- career stats ----------
 function blankStats(){return{m:0,inn:0,no:0,r:0,b:0,hs:0,hsNo:0,f4:0,f6:0,c50:0,c100:0,c200:0,d0:0,
   bb:0,br:0,bw:0,md:0,w5:0,w10:0,best:[0,0],ct:0,ctk:0,st:0,ro:0,motm:0,cm:0,cw:0,cl:0,cd:0,teams:[],last:'',first:''};}
-function applyStats(E){
-  const ST=S.stats[E.fmt],L=playerMatchLines(E);
+function applyStats(E){addStats(E,S.stats[E.fmt],S.teams[E.fmt]);}
+// One match into a stats table ST and a team table TT. ok(t) picks the sides whose players, innings and results count
+// (records against one nation: only the sides playing it); no ok = both sides.
+function addStats(E,ST,TT,ok){
+  const L=playerMatchLines(E),on=t=>!ok||ok(t);
   const g=pid=>ST[pid]=ST[pid]||blankStats();
   for(const t of E.teams){
-    const T=S.teams[E.fmt][t]=S.teams[E.fmt][t]||{p:0,w:0,l:0,t:0,d:0,nr:0};
+    if(!on(t))continue;
+    const T=TT[t]=TT[t]||{p:0,w:0,l:0,t:0,d:0,nr:0};
     T.p++;const r=E.result;
     if(r.type==='tie')T.t++;else if(r.type==='draw')T.d++;else if(r.type==='nr')T.nr++;else if(r.winner===t)T.w++;else T.l++;
     for(const pid of E.xi[t].slice(0,11)){
@@ -113,7 +117,7 @@ function applyStats(E){
     const cap=E.xi[t][12];const c=g(cap);c.cm++;
     if(r.type==='draw'||r.type==='tie'||r.type==='nr')c.cd++;else if(r.winner===t)c.cw++;else c.cl++;
   }
-  for(const I of E.inns)for(const r of I.bt){
+  for(const I of E.inns)if(on(I.bat))for(const r of I.bt){
     const s=g(r[0]);s.inn++;s.r+=r[1];s.b+=r[2];s.f4+=r[3];s.f6+=r[4];
     const notOut=!r[5];if(notOut)s.no++;
     if(r[1]>s.hs||(r[1]===s.hs&&notOut)){s.hs=r[1];s.hsNo=notOut?1:0;}
@@ -121,15 +125,15 @@ function applyStats(E){
     if(r[1]===0&&!notOut)s.d0++;
   }
   for(const pid in L){
-    const l=L[pid],s=g(pid);
+    const l=L[pid];if(!on(l.team))continue;const s=g(pid);
     s.ct+=l.ct;s.ctk=(s.ctk||0)+l.ctk;s.st+=l.st;s.ro+=l.ro;
   }
-  for(const I of E.inns)for(const w of I.bw){
+  for(const I of E.inns)if(on(I.bowl))for(const w of I.bw){
     const s=g(w[0]);s.bb+=w[1];s.md+=w[2];s.br+=w[3];s.bw+=w[4];if(w[4]>=5)s.w5++;
     if(w[4]>s.best[0]||(w[4]===s.best[0]&&w[3]<s.best[1]))s.best=[w[4],w[3]];
   }
-  if(E.fmt==='TEST')for(const pid in L)if(L[pid].w>=10)g(pid).w10++;
-  if(E.motm)g(E.motm).motm++;
+  if(E.fmt==='TEST')for(const pid in L)if(L[pid].w>=10&&on(L[pid].team))g(pid).w10++;
+  if(E.motm&&(!ok||(L[E.motm]&&on(L[E.motm].team))))g(E.motm).motm++;
 }
 // Saves from before catches as keeper were kept apart: recount ct / ctk from the scorecards, and mark keeping
 // milestones already passed as done (quietly - no back-dated entries), so the numbering of new ones is right.
