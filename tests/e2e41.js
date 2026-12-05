@@ -20,7 +20,8 @@ ok(pts.late[4]>pts.lateW[4],'wickets in hand late on: more RR_6');
 ok(pts.mid18[4]>pts.mid[4],'later eras score faster');
 // the outcome
 const r=JSON.parse(G(`(()=>{let R=0,K=0,n=0;const pairs=[[1,3],[3,1],[5,6],[4,9]];for(let i=0;i<120;i++){const[a,b]=pairs[i%4];const M=buildMatch({fmt:'ODI',custom:true,a,b,date:'2004-01-20',venue:'X',city:'',title:'t',key:'t'+i});M.sim=true;M.friendly=true;M.noWeather=true;doToss(M);simMatch(M);const I=M.inns[0];R+=I.runs;K+=I.wkts;n++;}return JSON.stringify({runs:R/n,wk:K/n});})()`));
-ok(r.runs>=232&&r.runs<=262,'2004 full v full first innings: '+r.runs.toFixed(0));
-ok(r.wk>=6&&r.wk<=8,'for '+r.wk.toFixed(1)+' wickets');
+// real 2003-05 completed first innings between Test nations: 242 for 7.7; the game ~250 for ~7.9 with the slog overs (e2e69)
+ok(r.runs>=234&&r.runs<=268,'2004 full v full first innings: '+r.runs.toFixed(0));
+ok(r.wk>=6.5&&r.wk<=8.6,'for '+r.wk.toFixed(1)+' wickets');
 console.log(fail?`e2e41: ${fail} failing`:'e2e41 ok');
 process.exit(fail?1:0);

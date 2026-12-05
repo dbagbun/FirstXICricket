@@ -174,6 +174,33 @@ function odiTempo(M,W){
   if(era)movePts(W,4,era);
   return W;
 }
+// Slog overs (ODIs): the workbook's ODI cards top out at ~6.25 an over (RR_7), but a real side with wickets in hand
+// scores ~8.5 an over in the last ten (ODIs 2002-26 between Test nations: 94 in the last 10 with 0-2 down at 40, 84
+// with 3-4, 72 with 5-6; on the ODI cards alone the game made ~62/59/51 and only 3% of first innings reached 300 v a
+// real 17-26%). So in the last SLOG.ov overs (scaled for a shortened innings) a side no more than 6 down draws its card
+// from the designed T20 ladder (T6-T12) on the bowler's T20D weights, shifted by wickets down (SLOG.wk), the last
+// SLOG.last overs (+1) and, chasing, the rate needed. Measured: last ten 92/82/62, first-innings 300+ 23% (real 26%).
+// Associate v associate games keep the ODI cards: their first 40 overs already run ~25 runs hot (real 300+ 9.9%, the
+// game 10% without the slog, 16% with it). CARD_WEIGHTS and the ODI cards are untouched. Settings -> ODI death overs
+// 'Workbook only' (M.odiSlog false) turns it off.
+const SLOG={ov:10,wk:[[2,1],[4,1],[6,0]],last:5};
+const isAvA=(M,I)=>M.fmt==='ODI'&&!TEAMS.get(+I.bowl)?.full&&!TEAMS.get(+I.bat)?.full;
+function slogOn(M,I,over){
+  if(M.fmt!=='ODI'||M.odiSlog===false||!HAS_T20_DESIGN||I.wkts>SLOG.wk[SLOG.wk.length-1][0]||isAvA(M,I))return false;
+  return I.maxOv-over+1<=SLOG.ov*I.maxOv/50;
+}
+function slogShift(M,I,over){
+  const left=I.maxOv-over+1;let s=SLOG.wk.find(([w])=>I.wkts<=w)[1];
+  if(left<=SLOG.last*I.maxOv/50)s+=1;
+  if(I.no===2&&I.target>0){const need=I.target-I.runs,rrr=need/Math.max(1,left);s+=rrr>12?2:rrr>9.5?1:rrr<6?-1:0;}
+  return s;
+}
+// The card for a new over: the format's own ladder, or the slog ladder in an ODI's death overs.
+function overCard(M,I,over,b){
+  const me=typeof meShift==='function'?meShift(M,I,b.pid):0;
+  if(slogOn(M,I,over))return pickCard(applyShift(baseWeights('T20D',b.rating),clamp(slogShift(M,I,over)+me,-2,3)),T20_DESIGN);
+  return pickCard(applyShift(wearWeights(M,b,baseWeights(weightKey(M),b.rating)),clamp(situationShift(M,I,over)+me,-2,3)),cardCodes(M));
+}
 function wearWeights(M,b,W){
   if(M.fmt==='ODI')return odiTempo(M,W);
   if(M.fmt!=='TEST')return W;
@@ -603,7 +630,7 @@ function bowlBall(M,manualRoll){
   if(M.cur&&M.cur.rev)return reviewStep(M,I,manualRoll);
   if(!M.cur){
     const over=Math.floor(I.lb/6)+1,bi=captainBowler(M,I,over)??chooseBowler(M,I,over),b=I.eng.B[bi];
-    const card=pickCard(applyShift(wearWeights(M,b,baseWeights(weightKey(M),b.rating)),clamp(situationShift(M,I,over)+(typeof meShift==='function'?meShift(M,I,b.pid):0),-2,3)),cardCodes(M));
+    const card=overCard(M,I,over,b);
     M.cur={over,bi,bowler:b.pid,card,roll:0,col:1,comp:false,legal:0,n:0,runs:0};
     if(!I.bw[b.pid]){I.bw[b.pid]={b:0,r:0,w:0,md:0,wd:0,nb:0};I.bwOrder.push(b.pid);}
   }
@@ -654,7 +681,9 @@ function applyBall(M,I,D){
   }else{
     C.legal++;I.lb++;W.b++;ball.legal=C.legal;
     if(t.w){
-      if(t.how==='ctwk'&&I.eng&&I.eng.B[C.bi]&&I.eng.B[C.bi].style==='S'&&stumpOf(C,roll,col,I.no))t.how='st';
+      const spin=I.eng&&I.eng.B[C.bi]&&I.eng.B[C.bi].style==='S';
+      if(t.how==='ctwk'&&spin&&stumpOf(C,roll,col,I.no))t.how='st';
+      else if(t.how==='st'&&M.fmt==='ODI'&&!spin)t.how='ctwk';   // the slog overs' T20 cards carry stumpings: off pace, caught behind
       const credit=BOWLER_CREDIT[t.how];
       ball.w=1;ball.how=t.how;ball.out=striker;ball.fielder=pickFielder(M,I,t.how,C.bowler);
       B.out={how:t.how,bowler:credit?C.bowler:0,fielder:ball.fielder};

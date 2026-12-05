@@ -132,6 +132,7 @@ function selectAndMods(M,fx){
   M.assocTiers=S.settings.assocTiers!=='off';
   M.odiBlend=S.settings.odiBlend!=='off';   // ODI and Test colours blended towards real averages (03-engine batColour)
   M.bowlEdge=S.settings.bowlEdge!=='off';   // bowler quality and wickets (03-engine BOWL_EDGE)
+  M.odiSlog=S.settings.odiSlog!=='off';     // ODI death overs on the slog ladder (03-engine slogOn)
   M.mods=matchMods(M);drsSetup(M);M.t20cards=S.settings.t20cards||'designed';
 }
 
