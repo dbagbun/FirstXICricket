@@ -133,7 +133,7 @@ function rankMovesHTML(E){
 // with its place before the match - so the men who held their place show too. E.lbd = {team:[[id,rating,from]],
 // bat|bowl|ar:[[pid,pts,from]], 'c:FMT:r'|'c:ALL:bw'...:[[pid,total,from,to]]} (from 0 = not on the list before;
 // career places are joint for equal totals). Kept on the last LB_KEEP played matches.
-const LB_TOP=10,LB_KEEP=200;
+const LB_TOP=20,LB_KEEP=200;   // top 20 (was 10): more of the men in the match make the lists
 function careerPos(L,p){const v=L.val.get(p);if(!v)return 0;let n=1;for(const x of L.val.values())if(x>v)n++;return n;}
 function leaderboards(rkA,lbA,lbB,E){
   const o={};

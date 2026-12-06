@@ -1,5 +1,5 @@
 // e2e59: leaderboards at the end of a match you play and on its scorecard (07b leaderboardsHTML): the team table and
-// the top 10 batters / bowlers / all-rounders of the format, the career runs and wickets lists (format + all
+// the top 20 (LB_TOP) batters / bowlers / all-rounders of the format, the career runs and wickets lists (format + all
 // internationals), each with the places moved in this match (men who held their place show '–') and the men in the
 // match highlighted. Stored on the match (E.lbd) for the last LB_KEEP played matches; quick sims don't get them.
 const {JSDOM}=require('jsdom'),fs=require('fs');
@@ -16,15 +16,15 @@ const r=G(`(()=>{let fx=nextFixture();while(fx.fmt!=='ODI'){simFixture(fx);fx=ne
   // places before = the rankings on the match day, before its result (a man can drop out as inactive by then)
   const before={team:teamRanking('ODI',fx.date).map(r=>r.team),bat:playerRanking('ODI','bat',200,fx.date).map(r=>r.pid)};
   const M=buildMatch(fx);doToss(M);simMatch(M);const E=S.matches.at(-1);
-  return{L:E.lbd,before,team:teamRanking('ODI').map(r=>[r.team,r.pts]),bat:playerRanking('ODI','bat',10).map(r=>[r.pid,r.v]),id:E.id,
+  return{L:E.lbd,before,team:teamRanking('ODI').map(r=>[r.team,r.pts]),bat:playerRanking('ODI','bat',LB_TOP).map(r=>[r.pid,r.v]),id:E.id,
     men:E.teams.flatMap(t=>E.xi[t].slice(0,11)),teams:E.teams,
-    runs:Object.entries(S.stats.ODI).map(([p,s])=>[+p,s.r||0]).sort((a,b)=>b[1]-a[1]).slice(0,10)};})()`);
+    runs:Object.entries(S.stats.ODI).map(([p,s])=>[+p,s.r||0]).sort((a,b)=>b[1]-a[1]).slice(0,LB_TOP)};})()`);
 const L=r.L||{};
 ok(L.team&&JSON.stringify(L.team.map(x=>[x[0],x[1]]))===JSON.stringify(r.team),'the team table after the match');
 ok(L.team&&L.team.every(x=>x[2]===r.before.team.indexOf(x[0])+1),'with each side\'s place before it');
-ok(L.bat&&JSON.stringify(L.bat.map(x=>[x[0],x[1]]))===JSON.stringify(r.bat)&&L.bat.every(x=>x[2]===r.before.bat.indexOf(x[0])+1),'top 10 batters, places before');
-ok(L.bowl&&L.bowl.length===10&&L.ar&&L.ar.length>0,'bowlers and all-rounders');
-ok(L['c:ODI:r']&&JSON.stringify(L['c:ODI:r'].map(x=>x[1]))===JSON.stringify(r.runs.map(x=>x[1])),'career ODI runs top 10');
+ok(L.bat&&JSON.stringify(L.bat.map(x=>[x[0],x[1]]))===JSON.stringify(r.bat)&&L.bat.every(x=>x[2]===r.before.bat.indexOf(x[0])+1),'top 20 batters, places before ('+(L.bat||[]).length+')');
+ok(L.bowl&&L.bowl.length===20&&L.bat.length===20&&L.ar&&L.ar.length>0,'bowlers and all-rounders');
+ok(L['c:ODI:r']&&JSON.stringify(L['c:ODI:r'].map(x=>x[1]))===JSON.stringify(r.runs.map(x=>x[1])),'career ODI runs top 20');
 ok(L['c:ALL:r']&&L['c:ODI:bw']&&L['c:ALL:bw'],'all internationals and wickets too');
 // the result screen
 setTimeout(()=>{
