@@ -8,7 +8,7 @@
 const RANK_K={ODI:24,TEST:32,T20:20,LEAGUE:20},RANK_ACTIVE_DAYS=420,AWARD_MIN_MATCHES=15;
 const eloStart=t=>{const T=TEAMS.get(+t);return T&&T.full?([10,11].includes(+t)?1400:1500):1250;};
 const rankPts=elo=>Math.round((elo-1000)/5);
-function blankRankings(){const e=()=>({});return{team:perFmt(e),yr:perFmt(e),bat:perFmt(e),bowl:perFmt(e),pos:{},awards:{},awardYear:0};}
+function blankRankings(){const e=()=>({});return{team:perFmt(e),yr:perFmt(e),bat:perFmt(e),bowl:perFmt(e),pos:{},awards:{},awardYear:0,one:{}};}
 function R_(){if(!S.rk)S.rk=blankRankings();return S.rk;}
 
 function applyRankings(E){
@@ -224,6 +224,37 @@ function rankRelease(date){
   for(const f of FORMATS){const o={team:teamRanking(f,now).map(r=>r.team)};for(const[kk]of RANK_KINDS)o[kk]=playerRanking(f,kk,RANK_REL_N,now).map(r=>r.pid);
     if(o.team.length||o.bat.length)prev[f]=o;}
   R.wk={k,prev,last:date};
+  oneTick(R,k,prev);
+}
+// ---------- No.1 reigns: who is top at each weekly release ----------
+// R.one['FMT:kind'] (kind team/bat/bowl/ar) = [[id, from, to], ...] oldest first: from = the release he (or it) went
+// to No.1, to = the release someone else did (null = still No.1). Releases only happen in weeks with a match, so a
+// reign runs from release to release. Older saves replay their matches once (oneMigrate).
+const ONE_KINDS=['team','bat','bowl','ar'];
+function oneTick(R,k,prev){
+  if(!R.one)R.one={};
+  for(const f of FORMATS){const P=prev[f];if(!P)continue;
+    for(const kind of ONE_KINDS){const top=P[kind]&&P[kind][0];if(top==null)continue;
+      const L=R.one[f+':'+kind]||(R.one[f+':'+kind]=[]),cur=L[L.length-1];
+      if(cur&&cur[2]==null&&cur[0]===top)continue;
+      if(cur&&cur[2]==null)cur[2]=k;
+      L.push([top,k,null]);}}
+}
+// weeks in a reign (to the career date while it's still going)
+const oneWeeks=x=>Math.max(1,Math.round(daysBetween(x[1],x[2]||careerDate())/7));
+// every reign of one man or side: [{fmt, kind, from, to, weeks}] in date order
+function oneReigns(id,team){
+  const R=R_(),out=[];
+  for(const[key,L]of Object.entries(R.one||{})){const[f,kind]=key.split(':');if((kind==='team')!==!!team)continue;
+    for(const x of L)if(x[0]===id)out.push({fmt:f,kind,from:x[1],to:x[2],weeks:oneWeeks(x)});}
+  return out.sort((a,b)=>a.from.localeCompare(b.from));
+}
+const ONE_NAME={team:'team',bat:'batter',bowl:'bowler',ar:'all-rounder'};
+function oneLine(x){return`${FMT_NAME[x.fmt]||x.fmt} ${ONE_NAME[x.kind]}: ${fmtDate(x.from)} – ${x.to?fmtDate(x.to):'now'} (${x.weeks} week${x.weeks===1?'':'s'}${x.to?'':', current'})`;}
+function oneMigrate(){
+  if(!S.rk||S.rk.one||!S.matches||!S.matches.length){if(S.rk&&!S.rk.one)S.rk.one={};return;}
+  const keep=S.rk;S.rk=blankRankings();
+  try{for(const E of S.matches)applyRankings(E);keep.one=S.rk.one;}finally{S.rk=keep;}
 }
 // places moved since last week's release: a number (+ up), 'new', or null (no release yet)
 function rankMv(fmt,list,id,pos){
@@ -329,7 +360,7 @@ function rankSteady(){
   if(S.rkSteady>=2)return;S.rkSteady=2;
   if(!S.rk||!S.matches||!S.matches.length)return;
   const keep=S.rk;S.rk=blankRankings();
-  try{for(const E of S.matches)applyRankings(E);for(const k of['bat','bowl','icc','wk'])keep[k]=S.rk[k];}finally{S.rk=keep;}
+  try{for(const E of S.matches)applyRankings(E);for(const k of['bat','bowl','icc','wk','one'])keep[k]=S.rk[k];}finally{S.rk=keep;}
 }
 function rebuildRankings(){
   S.rk=blankRankings();

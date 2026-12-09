@@ -87,6 +87,8 @@ function retireLook(p){
   for(const m of ms.filter(m=>m.cat==='Records').sort((a,b)=>a.rec.pos-b.rec.pos).slice(0,3))add(m.text+tag(m));
   for(const m of ms)if(m.cat==='Hat-trick')add('Hat-trick'+tag(m));
   for(const[y,A]of Object.entries(R_().awards||{}))for(const[k,n]of AWARD_NAMES)if(A[k]&&A[k].pid===p)add(`${n} ${y}`);
+  {const W={};for(const x of oneReigns(p)){const k=x.fmt+':'+x.kind;W[k]=W[k]||[x,0];W[k][1]+=x.weeks;}   // No.1 reigns (07b)
+    for(const[x,w]of Object.values(W))add(`No.1 ${FMT_NAME[x.fmt]||x.fmt} ${ONE_NAME[x.kind]} for ${w} week${w===1?'':'s'}`);}
   const c=careerOf(p);if(c.motm>=3)add(`${c.motm} Man of the Match awards`);
   if(c.first&&c.last)add(`Internationals in this career: ${c.first.slice(0,4)}${c.last.slice(0,4)!==c.first.slice(0,4)?'-'+c.last.slice(0,4):''}`);
   return out.slice(0,RET_LOOK_MAX);
