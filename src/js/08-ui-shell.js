@@ -6,9 +6,9 @@ for(const f of FRANCHISES)TEAM_COL[f[2]]=f[3];
 // A national side shows its flag and code (07z-flags); composites, franchises and Settings -> Team badges 'Colours' keep the colour chip.
 const badge=t=>{const c=teamShort(t),f=useFlags()&&flagSVG(c);
   return f?`<span class="tbadge fl" title="${esc(teamName(t))}">${f}${esc(c)}</span>`:`<span class="tbadge" style="background:${TEAM_COL[c]||'#334155'}">${esc(c)}</span>`;};
-const tlabel=t=>`${badge(t)} ${esc(teamName(t))}`;
+const tlabel=t=>`<span class="tlink" data-team="${+t}" tabindex="0" role="link">${badge(t)} ${esc(teamName(t))}</span>`;   // opens the team page (12t)
 const plink=pid=>`<span class="plink" data-pid="${pid}" tabindex="0" role="link">${esc(pName(pid))}</span>`;
-document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target;if(t&&t.matches&&t.matches('.plink,[data-mid]')){e.preventDefault();t.click();}});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target;if(t&&t.matches&&t.matches('.plink,.tlink,[data-mid]')){e.preventDefault();t.click();}});
 const VIEWS=[['home','Dashboard'],['match','Match'],['me','My player'],['coach','Coach'],['plan','Planner'],['play','Challenges'],['league','League'],['fixtures','Fixtures'],['tour','Tournament Centre'],['rank','Rankings'],['records','Records'],['query','Stats lab'],['players','Players'],['history','Results'],['miles','Milestones'],['settings','Settings']];
 let VIEW='home',VIEW_ARG=null;
 const RENDER={};
@@ -30,6 +30,7 @@ function renderNav(){
 }
 document.addEventListener('click',e=>{
   const g=e.target.closest('[data-go]');if(g){if(g.closest('#modal'))closeModal();go(g.dataset.go,g.dataset.arg);return;}
+  const tm=e.target.closest('[data-team]');if(tm&&!e.target.closest('button')){openTeam(+tm.dataset.team);return;}
   const p=e.target.closest('[data-pid]');if(p&&!e.target.closest('button')){openPlayer(+p.dataset.pid);return;}
   const m=e.target.closest('[data-mid]');if(m&&!e.target.closest('button')){openScorecard(m.dataset.mid);return;}
   const si=e.target.closest('[data-simg]');if(si){downloadCanvas(seasonImage(si.dataset.simg),`first-xi-${si.dataset.simg}-season.png`);return;}
